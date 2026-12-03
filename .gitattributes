@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.zip binary
+# Preserve upstream legal files byte-for-byte.
+third-party-licenses/** -text
+plugin/third-party-licenses/** -text

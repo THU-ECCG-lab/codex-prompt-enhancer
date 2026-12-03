@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "research-prompt-preview",
+  "version": "1.0.0",
+  "description": "A persistent prompt-enhancement panel for Codex: review context-aware rewrites, preserve the original, undo, and send manually.",
+  "keywords": [
+    "codex",
+    "prompt-enhancement",
+    "context",
+    "preview",
+    "undo"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Codex Prompt Enhancer",
+        "shortDescription": "Review better questions before you send",
+        "longDescription": "Codex 提问增强：a persistent in-app panel for context-aware prompt rewrites. Preserve originals and undo, switch Chinese/English UI, review changes, then add a draft for manual sending.",
+        "category": "Productivity",
+        "capabilities": [
+          "Read"
+        ],
+        "defaultPrompt": [
+          "Open Codex Prompt Enhancer with relevant context from this chat. Preview only; do not execute my question.",
+          "打开提问增强面板，只预览，不执行原问题。"
+        ],
+        "brandColor": "#2563eb",
+        "developerName": "THU-ECCG-lab",
+        "websiteURL": "https://github.com/THU-ECCG-lab/codex-prompt-enhancer"
+      }
+    }
+  }
+}

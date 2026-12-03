@@ -1,0 +1,6 @@
+interface:
+  display_name: "Codex Prompt Enhancer"
+  short_description: "Preview context-aware rewrites, preserve originals, send manually"
+  default_prompt: "Use $research-prompt-preview to open the in-app prompt enhancer with relevant context from this chat; preview only, do not execute my question."
+policy:
+  allow_implicit_invocation: true

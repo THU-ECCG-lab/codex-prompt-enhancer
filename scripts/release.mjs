@@ -1,0 +1,47 @@
+// Reproducible ZIP from a strict allowlist; only Node built-ins are used.
+import {readFile,writeFile,mkdir,access} from 'node:fs/promises';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {deflateRawSync} from 'node:zlib';
+import {listFiles,containedPath,sha256} from './package-files.mjs';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const pkg=JSON.parse(await readFile(resolve(root,'package.json'),'utf8'));
+const output=resolve(root,'release','v'+pkg.version);
+try {await access(output);throw new Error('Release output already exists; never overwrite a published release');}
+catch(error){if(error.code!=='ENOENT')throw error;}
+await import('./build.mjs');
+const selected=['README.md','README.zh-CN.md','LICENSE','THIRD_PARTY_NOTICES.md','.agents/plugins/marketplace.json','scripts/install.mjs','scripts/package-files.mjs'];
+for(const file of ['CHANGELOG.md','SECURITY.md','CONTRIBUTING.md']){try{await access(resolve(root,file));selected.push(file);}catch(error){if(error.code!=='ENOENT')throw error;}}
+for(const dir of ['plugin','third-party-licenses'])for(const file of await listFiles(resolve(root,dir)))selected.push(dir+'/'+file);
+try{for(const file of await listFiles(resolve(root,'docs')))if(/\.(?:md|png|jpg|jpeg|webp|svg)$/i.test(file))selected.push('docs/'+file);}
+catch(error){if(error.code!=='ENOENT')throw error;}
+selected.sort();
+const entries=[];
+for(const file of selected)entries.push({name:'codex-prompt-enhancer-'+pkg.version+'/'+file,bytes:await readFile(containedPath(root,file))});
+entries.push({name:'codex-prompt-enhancer-'+pkg.version+'/INSTALL.txt',bytes:Buffer.from(
+  'Codex Prompt Enhancer v'+pkg.version+'\n\nRequires Node.js >=22 and a signed-in Codex CLI with plugin support.\nFrom this extracted directory run:\n  node scripts/install.mjs\n\nKeep this directory in a stable location. Save drafts before restarting Codex.\nExisting private installations are not overwritten or migrated automatically.\nSee README.md or README.zh-CN.md for usage and limitations.\n')});
+entries.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
+const crcTable=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+const crc32=bytes=>{let n=0xffffffff;for(const byte of bytes)n=crcTable[(n^byte)&255]^(n>>>8);return(n^0xffffffff)>>>0;};
+const local=[],central=[];let offset=0;
+for(const {name,bytes} of entries) {
+  const filename=Buffer.from(name,'utf8'),compressed=deflateRawSync(bytes,{level:9});
+  if(filename.length>65535||bytes.length>100*1024*1024)throw new Error('Release entry exceeds the supported size limit');
+  const crc=crc32(bytes),header=Buffer.alloc(30);
+  header.writeUInt32LE(0x04034b50,0);header.writeUInt16LE(20,4);header.writeUInt16LE(0x800,6);header.writeUInt16LE(8,8);header.writeUInt16LE(0x21,12);
+  header.writeUInt32LE(crc,14);header.writeUInt32LE(compressed.length,18);header.writeUInt32LE(bytes.length,22);header.writeUInt16LE(filename.length,26);
+  local.push(header,filename,compressed);
+  const directory=Buffer.alloc(46);
+  directory.writeUInt32LE(0x02014b50,0);directory.writeUInt16LE(20,4);directory.writeUInt16LE(20,6);directory.writeUInt16LE(0x800,8);directory.writeUInt16LE(8,10);directory.writeUInt16LE(0x21,14);
+  directory.writeUInt32LE(crc,16);directory.writeUInt32LE(compressed.length,20);directory.writeUInt32LE(bytes.length,24);directory.writeUInt16LE(filename.length,28);directory.writeUInt32LE(offset,42);
+  central.push(directory,filename);offset+=header.length+filename.length+compressed.length;
+}
+if(entries.length>65535||offset>0xffffffff)throw new Error('ZIP64 packages are not supported');
+const centralBytes=Buffer.concat(central),end=Buffer.alloc(22);
+end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(entries.length,8);end.writeUInt16LE(entries.length,10);end.writeUInt32LE(centralBytes.length,12);end.writeUInt32LE(offset,16);
+const zip=Buffer.concat([...local,centralBytes,end]),name='codex-prompt-enhancer-v'+pkg.version+'.zip';
+await mkdir(dirname(output),{recursive:true});await mkdir(output);
+await writeFile(resolve(output,name),zip,{flag:'wx'});
+await writeFile(resolve(output,'SHA256SUMS.txt'),sha256(zip)+'  '+name+'\n',{flag:'wx'});
+await writeFile(resolve(output,'release-manifest.json'),JSON.stringify({version:pkg.version,archive:name,sha256:sha256(zip),bytes:zip.length,files:entries.map(({name,bytes})=>({path:name,bytes:bytes.length,sha256:sha256(bytes)}))},null,2)+'\n',{flag:'wx'});
+console.log(JSON.stringify({version:pkg.version,archive:name,bytes:zip.length,files:entries.length,sha256:sha256(zip)}));
