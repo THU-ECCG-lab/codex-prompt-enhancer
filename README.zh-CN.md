@@ -6,26 +6,30 @@
 
 Codex Prompt Enhancer 为支持相关能力的 Codex 桌面客户端提供持续显示的应用内面板。你可以在主聊天继续工作，同时在面板中整理下一条问题：输入原文、生成和编辑增强稿、恢复或撤销，最后采用为草稿，**仍由你手动发送**。
 
-首个公开版本为 **v1.0.0**，Windows 是首发支持目标。v1 的验证方式为离线自动化测试、发布包检查和模拟宿主浏览器测试，尚未在真实 Codex 桌面会话中完成 v1.0.0 安装验收。本项目独立维护，不是 OpenAI 或腾讯的官方插件。
+**最新已发布正式版仍为 v1.0.0；当前工作副本为 v1.0.1-rc.1 本地候选版，尚未发布。**候选版修复 Codex 启动入口识别，并增加安装预检。修复版将在独立真实桌面环境验收后再发布，目前尚未完成该验收。Windows 仍是首发支持目标，自动化测试和模拟宿主浏览器测试不能代替真实桌面安装证据。本项目独立维护，不是 OpenAI 或腾讯的官方插件。
 
 <img src="docs/images/panel-zh.png" width="420" alt="中文提问增强面板，使用合成示例展示原文与手动采用操作">
 
 *截图使用真实面板界面与合成内容，仅展示交互，不代表模型质量测评。*
 
-## 安装
+## 安装与候选版状态
 
 需要：
 
 - **Node.js 22 或更新版本**，终端能找到 `node`。
-- 已登录且可使用可用模型的 Codex CLI，终端能找到 `codex`。
+- Codex CLI，终端能找到 `codex`。安装本身不要求模型登录；生成增强稿时才需要已登录会话及可用模型权限。
 - 支持本地插件、MCP Apps 和应用内持续面板的 Codex 桌面宿主。具体边界见[兼容性说明](docs/compatibility.md)。
 
-在终端执行：
+### 已发布的 v1.0.0
+
+最新正式版仍为 v1.0.0。该版本存在 Windows 下通过 npm 安装 Codex 时的启动入口兼容问题；本地候选版已针对它修复，但尚未通过真实桌面验收。不要把仓库默认分支当作已经验证的新修复版。若要明确选择现有正式版，命令为：
 
 ```powershell
-codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git
+codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.0
 codex plugin add research-prompt-preview@codex-prompt-enhancer
 ```
+
+以上命令会安装插件，不是预检命令。不要为了测试候选版而在仍使用私有版插件的环境中运行它们。
 
 保存重要的未发送草稿，完全退出并重新打开 Codex 桌面应用，再在工作的聊天中说：
 
@@ -33,7 +37,7 @@ codex plugin add research-prompt-preview@codex-prompt-enhancer
 
 插件内部标识保留为 `research-prompt-preview`，公开 marketplace 名称为 `codex-prompt-enhancer`。GitHub 安装路径已包含预构建插件，**不需要执行 npm install**。
 
-### 从 Release ZIP 安装
+### 已发布的 Release ZIP
 
 在[版本下载页](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases)下载预构建插件 ZIP，对照发布的 SHA-256 校验文件核对后，解压到自选目录。将下面的占位文本替换为同时包含 `.agents` 和 `plugin` 的解压根目录绝对路径：
 
@@ -45,6 +49,18 @@ codex plugin add research-prompt-preview@codex-prompt-enhancer
 之后同样重启桌面应用。ZIP 不包含 Node.js 或 Codex，它们仍是必要的运行环境。GitHub 自动生成的 **Source code** 压缩包是仓库源码快照；按上述方式安装时，请选择单独命名的预构建插件附件。
 
 **从旧私有／本地 marketplace 迁移：**先复制保存重要原文、增强稿和固定约束，再停用旧来源的插件并启用公开版，不要同时启用两份。来源变更可能改变宿主的存储范围，不能保证自动迁移旧草稿。已打开的旧面板也不会自动替换为新版本，升级后需要重新加载。
+
+### 本地 v1.0.1-rc.1 候选包
+
+候选包尚未作为 GitHub Release 发布，预构建候选 ZIP 不需要执行 `npm install`。在候选包解压根目录，或已生成当前 `plugin` 预构建目录的源码副本中，先执行：
+
+```powershell
+node scripts/install.mjs --check
+```
+
+需要机器可读结果时加上 `--json`。这一步检查运行环境、包文件清单和安装来源冲突，不注册 marketplace、不安装插件，也不调用模型。检查通过**不代表**已经登录、模型可用、桌面兼容或桌面存储已隔离。详见[安装预检说明](docs/compatibility.md#installation-preflight)。
+
+只有所有预检通过、且**已经具备独立真实桌面环境**后，才在该环境中执行 `node scripts/install.mjs`，重启测试宿主并完成[桌面验收清单](docs/desktop-acceptance.md)。不要为本次测试在日常 v0.7.1 环境中安装、重启或重载面板。没有独立环境时保留候选包，暂缓安装和发布。仅在终端设置 `CODEX_HOME`，不能证明正在运行的桌面应用已经隔离。
 
 ## 使用
 
@@ -105,7 +121,7 @@ npm run build
 npm test
 ```
 
-默认测试使用离线测试数据和模拟服务，不调用真实模型、不消耗模型 token。安装依赖需要访问包注册表。开发与贡献要求见[CONTRIBUTING.md](CONTRIBUTING.md)。
+默认测试使用离线测试数据和模拟服务，不调用真实模型、不消耗模型 token。安装依赖需要访问包注册表。本候选版的[本地 Windows 验证结果](docs/compatibility.md#candidate-validation)包括自动测试、包冒烟检查和模拟宿主浏览器测试；这次未重新运行 GitHub CI。另行执行的[真实桌面验收](docs/desktop-acceptance.md)使用已登录的真实模型服务，其中生成步骤可能消耗 token。开发与贡献要求见[CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 灵感与许可证
 

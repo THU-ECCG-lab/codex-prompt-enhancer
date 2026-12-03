@@ -20830,11 +20830,11 @@ var require_codegen = __commonJS({
         const rhs = this.rhs === void 0 ? "" : ` = ${this.rhs}`;
         return `${varKind} ${this.name}${rhs};` + _n;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         if (!names[this.name.str])
           return;
         if (this.rhs)
-          this.rhs = optimizeExpr(this.rhs, names, constants);
+          this.rhs = optimizeExpr(this.rhs, names, constants2);
         return this;
       }
       get names() {
@@ -20851,10 +20851,10 @@ var require_codegen = __commonJS({
       render({ _n }) {
         return `${this.lhs} = ${this.rhs};` + _n;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         if (this.lhs instanceof code_1.Name && !names[this.lhs.str] && !this.sideEffects)
           return;
-        this.rhs = optimizeExpr(this.rhs, names, constants);
+        this.rhs = optimizeExpr(this.rhs, names, constants2);
         return this;
       }
       get names() {
@@ -20915,8 +20915,8 @@ var require_codegen = __commonJS({
       optimizeNodes() {
         return `${this.code}` ? this : void 0;
       }
-      optimizeNames(names, constants) {
-        this.code = optimizeExpr(this.code, names, constants);
+      optimizeNames(names, constants2) {
+        this.code = optimizeExpr(this.code, names, constants2);
         return this;
       }
       get names() {
@@ -20945,12 +20945,12 @@ var require_codegen = __commonJS({
         }
         return nodes.length > 0 ? this : void 0;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         const { nodes } = this;
         let i = nodes.length;
         while (i--) {
           const n = nodes[i];
-          if (n.optimizeNames(names, constants))
+          if (n.optimizeNames(names, constants2))
             continue;
           subtractNames(names, n.names);
           nodes.splice(i, 1);
@@ -21003,12 +21003,12 @@ var require_codegen = __commonJS({
           return void 0;
         return this;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         var _a3;
-        this.else = (_a3 = this.else) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants);
-        if (!(super.optimizeNames(names, constants) || this.else))
+        this.else = (_a3 = this.else) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants2);
+        if (!(super.optimizeNames(names, constants2) || this.else))
           return;
-        this.condition = optimizeExpr(this.condition, names, constants);
+        this.condition = optimizeExpr(this.condition, names, constants2);
         return this;
       }
       get names() {
@@ -21031,10 +21031,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.iteration})` + super.render(opts);
       }
-      optimizeNames(names, constants) {
-        if (!super.optimizeNames(names, constants))
+      optimizeNames(names, constants2) {
+        if (!super.optimizeNames(names, constants2))
           return;
-        this.iteration = optimizeExpr(this.iteration, names, constants);
+        this.iteration = optimizeExpr(this.iteration, names, constants2);
         return this;
       }
       get names() {
@@ -21070,10 +21070,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts);
       }
-      optimizeNames(names, constants) {
-        if (!super.optimizeNames(names, constants))
+      optimizeNames(names, constants2) {
+        if (!super.optimizeNames(names, constants2))
           return;
-        this.iterable = optimizeExpr(this.iterable, names, constants);
+        this.iterable = optimizeExpr(this.iterable, names, constants2);
         return this;
       }
       get names() {
@@ -21115,11 +21115,11 @@ var require_codegen = __commonJS({
         (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNodes();
         return this;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         var _a3, _b;
-        super.optimizeNames(names, constants);
-        (_a3 = this.catch) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants);
-        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants);
+        super.optimizeNames(names, constants2);
+        (_a3 = this.catch) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants2);
+        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants2);
         return this;
       }
       get names() {
@@ -21420,7 +21420,7 @@ var require_codegen = __commonJS({
     function addExprNames(names, from) {
       return from instanceof code_1._CodeOrName ? addNames(names, from.names) : names;
     }
-    function optimizeExpr(expr, names, constants) {
+    function optimizeExpr(expr, names, constants2) {
       if (expr instanceof code_1.Name)
         return replaceName(expr);
       if (!canOptimize(expr))
@@ -21435,14 +21435,14 @@ var require_codegen = __commonJS({
         return items;
       }, []));
       function replaceName(n) {
-        const c = constants[n.str];
+        const c = constants2[n.str];
         if (c === void 0 || names[n.str] !== 1)
           return n;
         delete names[n.str];
         return c;
       }
       function canOptimize(e) {
-        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants[c.str] !== void 0);
+        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants2[c.str] !== void 0);
       }
     }
     function subtractNames(names, from) {
@@ -24331,50 +24331,50 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative, options, skipNormalization) {
+    function resolveComponent(base, relative2, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse3(serialize(base, options), options);
-        relative = parse3(serialize(relative, options), options);
+        relative2 = parse3(serialize(relative2, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative.scheme) {
-        target.scheme = relative.scheme;
-        target.userinfo = relative.userinfo;
-        target.host = relative.host;
-        target.port = relative.port;
-        target.path = removeDotSegments(relative.path || "");
-        target.query = relative.query;
+      if (!options.tolerant && relative2.scheme) {
+        target.scheme = relative2.scheme;
+        target.userinfo = relative2.userinfo;
+        target.host = relative2.host;
+        target.port = relative2.port;
+        target.path = removeDotSegments(relative2.path || "");
+        target.query = relative2.query;
       } else {
-        if (relative.userinfo !== void 0 || relative.host !== void 0 || relative.port !== void 0) {
-          target.userinfo = relative.userinfo;
-          target.host = relative.host;
-          target.port = relative.port;
-          target.path = removeDotSegments(relative.path || "");
-          target.query = relative.query;
+        if (relative2.userinfo !== void 0 || relative2.host !== void 0 || relative2.port !== void 0) {
+          target.userinfo = relative2.userinfo;
+          target.host = relative2.host;
+          target.port = relative2.port;
+          target.path = removeDotSegments(relative2.path || "");
+          target.query = relative2.query;
         } else {
-          if (!relative.path) {
+          if (!relative2.path) {
             target.path = base.path;
-            if (relative.query !== void 0) {
-              target.query = relative.query;
+            if (relative2.query !== void 0) {
+              target.query = relative2.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative.path[0] === "/") {
-              target.path = removeDotSegments(relative.path);
+            if (relative2.path[0] === "/") {
+              target.path = removeDotSegments(relative2.path);
             } else {
               const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
               if (baseHasAuthority && !base.path) {
-                target.path = "/" + relative.path;
+                target.path = "/" + relative2.path;
               } else if (!base.path) {
-                target.path = relative.path;
+                target.path = relative2.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative2.path;
               }
               target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
             }
-            target.query = relative.query;
+            target.query = relative2.query;
           }
           target.userinfo = base.userinfo;
           target.host = base.host;
@@ -24382,7 +24382,7 @@ var require_fast_uri = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative.fragment;
+      target.fragment = relative2.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -27676,7 +27676,7 @@ var require_dist = __commonJS({
 });
 
 // src/version.mjs
-var VERSION = "1.0.0";
+var VERSION = "1.0.1-rc.1";
 
 // node_modules/zod/v3/helpers/util.js
 var util;
@@ -37478,13 +37478,139 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { dirname, join as join2, resolve as resolve2 } from "node:path";
+import { dirname as dirname2, join as join3, resolve as resolve2 } from "node:path";
 
 // src/enhancer.mjs
-import { spawn as spawn4 } from "node:child_process";
+import { spawn as spawn5 } from "node:child_process";
+
+// src/codex-command.mjs
+import { spawn } from "node:child_process";
+import { accessSync, constants, readFileSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, extname, isAbsolute, join, relative, sep } from "node:path";
+var MAX_PACKAGE_BYTES = 128 * 1024;
+var fail = (code, message) => Object.assign(new Error(message), { code });
+var unsupported = () => fail(
+  "CODEX_UNSUPPORTED_LAUNCHER",
+  "Codex launcher is not a native executable or a verified @openai/codex npm entry. Set PROMPT_CODEX_BIN to an absolute native executable or the official bin/codex.js."
+);
+var isWithin = (root, file2) => {
+  const part = relative(root, file2);
+  return part === "" || !isAbsolute(part) && part !== ".." && !part.startsWith(".." + sep);
+};
+function regularFile(file2) {
+  try {
+    return statSync(file2).isFile();
+  } catch {
+    return false;
+  }
+}
+function envValue(env, name, platform) {
+  const key = platform === "win32" ? Object.keys(env).sort().find((key2) => key2.toLowerCase() === name.toLowerCase()) : name;
+  return key === void 0 ? void 0 : env[key];
+}
+function npmCommand(entry, nodePath) {
+  const realEntry = realpathSync(entry);
+  const root = dirname(dirname(realEntry));
+  if (basename(realEntry) !== "codex.js" || basename(dirname(realEntry)) !== "bin" || basename(root) !== "codex" || basename(dirname(root)) !== "@openai" || basename(dirname(dirname(root))) !== "node_modules") throw unsupported();
+  const manifestPath = join(root, "package.json");
+  if (!regularFile(manifestPath) || statSync(manifestPath).size > MAX_PACKAGE_BYTES || !isWithin(root, realpathSync(manifestPath))) throw unsupported();
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  } catch {
+    throw unsupported();
+  }
+  if (!manifest || manifest.name !== "@openai/codex" || !["bin/codex.js", "./bin/codex.js"].includes(manifest.bin?.codex) || !regularFile(realEntry) || !isWithin(root, realEntry)) throw unsupported();
+  if (typeof nodePath !== "string" || !isAbsolute(nodePath) || !regularFile(nodePath)) {
+    throw fail("CODEX_NOT_FOUND", "The current Node.js executable is unavailable.");
+  }
+  return { command: realpathSync(nodePath), argsPrefix: [realEntry], kind: "npm" };
+}
+function inspectCandidate(candidate, { platform, nodePath, automatic, cwd }) {
+  if (!regularFile(candidate)) return null;
+  const real = realpathSync(candidate);
+  if (automatic && isWithin(cwd, real)) return null;
+  const extension = extname(real).toLowerCase();
+  if (extension === ".js" || extension === ".mjs") return npmCommand(real, nodePath);
+  const launcherExtension = extname(candidate).toLowerCase();
+  if ([".cmd", ".ps1", ".bat"].includes(launcherExtension) || [".cmd", ".ps1", ".bat"].includes(extension)) {
+    const directory = dirname(real);
+    const modules = basename(directory) === ".bin" && basename(dirname(directory)) === "node_modules" ? dirname(directory) : join(directory, "node_modules");
+    const entry = join(modules, "@openai", "codex", "bin", "codex.js");
+    if (!regularFile(entry)) throw unsupported();
+    if (automatic && isWithin(cwd, realpathSync(entry))) return null;
+    return npmCommand(entry, nodePath);
+  }
+  if (platform === "win32" && ![".exe", ".com"].includes(extension)) throw unsupported();
+  if (platform !== "win32") {
+    try {
+      accessSync(real, constants.X_OK);
+    } catch {
+      return null;
+    }
+  }
+  return { command: real, argsPrefix: [], kind: "native" };
+}
+function searchPath(name, options) {
+  const value = envValue(options.env, "PATH", options.platform);
+  const entries = typeof value === "string" && value.length <= 128 * 1024 ? value.split(options.platform === "win32" ? ";" : ":").slice(0, 256) : [];
+  const names = options.platform === "win32" && !extname(name) ? [name + ".exe", name + ".com", name + ".cmd", name + ".ps1", name + ".bat"] : [name];
+  for (let directory of entries) {
+    directory = directory.trim();
+    if (directory.startsWith('"') && directory.endsWith('"')) directory = directory.slice(1, -1);
+    if (!directory || !isAbsolute(directory)) continue;
+    let realDirectory;
+    try {
+      realDirectory = realpathSync(directory);
+    } catch {
+      continue;
+    }
+    if (isWithin(options.cwd, realDirectory)) continue;
+    for (const filename of names) {
+      const found = inspectCandidate(join(realDirectory, filename), options);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+function resolveCodexCommand({
+  binary,
+  env = process.env,
+  platform = process.platform,
+  nodePath = process.execPath,
+  cwd = process.cwd()
+} = {}) {
+  const configured = binary !== void 0 ? binary : envValue(env, "PROMPT_CODEX_BIN", platform);
+  const explicit = configured !== void 0;
+  const target = explicit ? configured : "codex";
+  if (typeof target !== "string" || !target.trim() || target.includes("\0")) {
+    throw fail("CODEX_INVALID_OVERRIDE", "PROMPT_CODEX_BIN must name one executable or the official npm bin/codex.js, without command arguments.");
+  }
+  const options = { env, platform, nodePath, automatic: !explicit, cwd: realpathSync(cwd) };
+  try {
+    let found;
+    if (isAbsolute(target)) found = inspectCandidate(target, options);
+    else {
+      if (/[\\/]/.test(target) || platform === "win32" && target.includes(":")) throw unsupported();
+      found = searchPath(target, options);
+    }
+    if (found) return found;
+  } catch (error62) {
+    if (!explicit) throw error62;
+    throw fail("CODEX_INVALID_OVERRIDE", "PROMPT_CODEX_BIN could not be resolved safely. Correct that setting; another Codex installation was not selected.");
+  }
+  throw fail(explicit ? "CODEX_INVALID_OVERRIDE" : "CODEX_NOT_FOUND", explicit ? "PROMPT_CODEX_BIN does not identify an available Codex executable. Another installation was not selected." : "Codex was not found on an absolute PATH entry. Install Codex or set PROMPT_CODEX_BIN to its absolute native executable or official npm bin/codex.js.");
+}
+function resolveCodexForSpawn({ binary, spawnProcess = spawn, resolveCommand } = {}) {
+  if (resolveCommand) return resolveCommand({ binary });
+  if (spawnProcess !== spawn) return { command: binary ?? process.env.PROMPT_CODEX_BIN ?? "codex", argsPrefix: [], kind: "injected" };
+  return resolveCodexCommand({ binary });
+}
+
+// src/enhancer.mjs
 import { open as open2, mkdtemp, writeFile, rm } from "node:fs/promises";
 import { randomUUID as randomUUID2 } from "node:crypto";
-import { join, resolve, basename, sep } from "node:path";
+import { join as join2, resolve, basename as basename2, sep as sep2 } from "node:path";
 import { tmpdir as tmpdir3 } from "node:os";
 
 // src/context-store.mjs
@@ -37908,11 +38034,11 @@ function createCodexTelemetry(requestedModel) {
 }
 
 // src/model-catalog.mjs
-import { spawn as spawn2 } from "node:child_process";
+import { spawn as spawn3 } from "node:child_process";
 import { tmpdir } from "node:os";
 
 // src/process-lifecycle.mjs
-import { spawn } from "node:child_process";
+import { spawn as spawn2 } from "node:child_process";
 var watched = /* @__PURE__ */ new WeakMap();
 function watchProcess(child) {
   if (watched.has(child)) return watched.get(child);
@@ -37936,12 +38062,12 @@ function watchProcess(child) {
   const lifecycle = {
     closed,
     isClosed: () => ended,
-    terminate({ timeoutMs = 3e3, spawnProcess = spawn, platform = process.platform } = {}) {
+    terminate({ timeoutMs = 3e3, spawnProcess = spawn2, platform = process.platform } = {}) {
       if (ended) return closed;
       if (stopping) return stopping;
       stopping = new Promise((resolve3, reject) => {
         let killer = null, treeConfirmed = platform !== "win32" || !child.pid, closedValue, finished = false;
-        const fail = () => {
+        const fail2 = () => {
           if (finished) return;
           finished = true;
           clearTimeout(timer);
@@ -37959,7 +38085,7 @@ function watchProcess(child) {
             killer?.kill();
           } catch {
           }
-          fail();
+          fail2();
         }, timeoutMs);
         closed.then((value) => {
           closedValue = value;
@@ -37976,7 +38102,7 @@ function watchProcess(child) {
             killer = spawnProcess("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true, stdio: "ignore" });
             killer.once("error", () => {
               fallback();
-              fail();
+              fail2();
             });
             killer.once("close", (code) => {
               if (code === 0) {
@@ -37984,13 +38110,13 @@ function watchProcess(child) {
                 complete();
               } else {
                 if (!ended) fallback();
-                fail();
+                fail2();
               }
             });
           } else fallback();
         } catch {
           fallback();
-          if (!treeConfirmed) fail();
+          if (!treeConfirmed) fail2();
         }
       });
       return stopping;
@@ -38091,9 +38217,10 @@ function normalizeModelOptions(items) {
     }];
   });
 }
-function discoverCodexModels({ binary = process.env.PROMPT_CODEX_BIN || "codex", timeoutMs = 8e3, terminateTimeoutMs = 3e3, spawnProcess = spawn2, signal } = {}) {
+function discoverCodexModels({ binary, timeoutMs = 8e3, terminateTimeoutMs = 3e3, spawnProcess = spawn3, resolveCommand, signal } = {}) {
   return discoveryQueue.run(() => new Promise((resolve3, reject) => {
-    const child = spawnProcess(binary, ["app-server", "--listen", "stdio://"], { cwd: tmpdir(), windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: process.env });
+    const command = resolveCodexForSpawn({ binary, spawnProcess, resolveCommand });
+    const child = spawnProcess(command.command, [...command.argsPrefix, "app-server", "--listen", "stdio://"], { cwd: tmpdir(), windowsHide: true, shell: false, stdio: ["pipe", "pipe", "pipe"], env: process.env });
     const lifecycle = watchProcess(child);
     let settled = false, pending = "", expected = 0, pages = 0;
     const models = [];
@@ -38217,7 +38344,7 @@ function createModelCatalog({
 }
 
 // src/thread-context.mjs
-import { spawn as spawn3 } from "node:child_process";
+import { spawn as spawn4 } from "node:child_process";
 import { createHash as createHash2 } from "node:crypto";
 import { tmpdir as tmpdir2 } from "node:os";
 var uuid3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -38297,17 +38424,20 @@ function extractRecentThreadContext({ threadId, turns, capturedAt = (/* @__PURE_
 function readCodexThreadContext({
   threadId,
   signal,
-  binary = process.env.PROMPT_CODEX_BIN || "codex",
+  binary,
   timeoutMs = 8e3,
-  spawnProcess = spawn3,
+  spawnProcess = spawn4,
+  resolveCommand,
   now = Date.now
 } = {}) {
   const chatId = validateThreadId(threadId);
   if (signal?.aborted) return Promise.reject(cancelled2());
   return new Promise((resolve3, reject) => {
-    const child = spawnProcess(binary, ["app-server", "--listen", "stdio://"], {
+    const command = resolveCodexForSpawn({ binary, spawnProcess, resolveCommand });
+    const child = spawnProcess(command.command, [...command.argsPrefix, "app-server", "--listen", "stdio://"], {
       cwd: tmpdir2(),
       windowsHide: true,
+      shell: false,
       stdio: ["pipe", "pipe", "pipe"],
       env: process.env
     });
@@ -38656,19 +38786,20 @@ function codexFailureMessage(errorText) {
   return "\u6A21\u578B\u8C03\u7528\u672A\u5B8C\u6210\uFF0C\u8BF7\u68C0\u67E5 Codex \u767B\u5F55\u548C\u7F51\u7EDC\u540E\u91CD\u8BD5\u3002";
 }
 async function codexGenerate(prompt, {
-  binary = process.env.PROMPT_CODEX_BIN || "codex",
+  binary,
   signal,
   model = process.env.PROMPT_CODEX_MODEL || "gpt-6.2-sol",
   effort = process.env.PROMPT_CODEX_EFFORT || "low",
   lean = true,
   onDiagnostic,
-  spawnProcess = spawn4,
+  spawnProcess = spawn5,
+  resolveCommand,
   timeoutMs = 9e4,
   terminateTimeoutMs = 3e3
 } = {}) {
   const started = Date.now();
-  const temp = await mkdtemp(join(tmpdir3(), "research-prompt-preview-"));
-  const schemaFile = join(temp, "response.schema.json"), outputFile = join(temp, "response.json"), instructionsFile = join(temp, "editor.md");
+  const temp = await mkdtemp(join2(tmpdir3(), "research-prompt-preview-"));
+  const schemaFile = join2(temp, "response.schema.json"), outputFile = join2(temp, "response.json"), instructionsFile = join2(temp, "editor.md");
   const telemetry = createCodexTelemetry(model);
   const inference = () => ({
     backend: "codex",
@@ -38681,9 +38812,10 @@ async function codexGenerate(prompt, {
   try {
     await Promise.all([writeFile(schemaFile, JSON.stringify(RESPONSE_SCHEMA)), writeFile(instructionsFile, ENHANCER_INSTRUCTIONS)]);
     const args = codexArgs({ model, effort, schemaFile, outputFile, instructionsFile, lean });
-    await new Promise((ok, fail) => {
-      if (signal?.aborted) return fail(new Error("\u5DF2\u53D6\u6D88\u589E\u5F3A\uFF1B\u7528\u91CF\u53EF\u80FD\u5C1A\u672A\u8FD4\u56DE\u3002"));
-      const child = spawnProcess(binary, args, { cwd: temp, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: process.env });
+    await new Promise((ok, fail2) => {
+      if (signal?.aborted) return fail2(new Error("\u5DF2\u53D6\u6D88\u589E\u5F3A\uFF1B\u7528\u91CF\u53EF\u80FD\u5C1A\u672A\u8FD4\u56DE\u3002"));
+      const command = resolveCodexForSpawn({ binary, spawnProcess, resolveCommand });
+      const child = spawnProcess(command.command, [...command.argsPrefix, ...args], { cwd: temp, windowsHide: true, shell: false, stdio: ["pipe", "pipe", "pipe"], env: process.env });
       lifecycle = watchProcess(child);
       child.stdout.setEncoding("utf8");
       child.stderr.setEncoding("utf8");
@@ -38693,7 +38825,7 @@ async function codexGenerate(prompt, {
         settled = true;
         clearTimeout(timer);
         signal?.removeEventListener("abort", abort);
-        error62 ? fail(error62) : ok();
+        error62 ? fail2(error62) : ok();
       };
       const stop = (error62) => {
         if (stopping || settled) return;
@@ -38760,8 +38892,8 @@ ${prompt}`);
     error62.inference = inference();
     throw error62;
   } finally {
-    const real = resolve(temp), base = resolve(tmpdir3()) + sep;
-    const cleanup = () => real.startsWith(base) && basename(real).startsWith("research-prompt-preview-") ? rm(real, { recursive: true, force: true }).catch(() => {
+    const real = resolve(temp), base = resolve(tmpdir3()) + sep2;
+    const cleanup = () => real.startsWith(base) && basename2(real).startsWith("research-prompt-preview-") ? rm(real, { recursive: true, force: true }).catch(() => {
     }) : Promise.resolve();
     if (!exitUnconfirmed) {
       if (!lifecycle || lifecycle.isClosed()) await cleanup();
@@ -38817,7 +38949,8 @@ function createEnhancer({
   modelOptions,
   discoverModels,
   readThreadContext,
-  readinessSpawn = spawn4,
+  readinessSpawn = spawn5,
+  readinessResolveCommand,
   readinessTimeoutMs = 5e3,
   readinessTerminateTimeoutMs = 3e3
 } = {}) {
@@ -38857,7 +38990,14 @@ function createEnhancer({
     if (backend === "openai") return Boolean(process.env.OPENAI_API_KEY && model);
     if (readinessBlocked) throw readinessBlocked;
     if (!readiness) readiness = new Promise((resolveReady, rejectReady) => {
-      const child = readinessSpawn(process.env.PROMPT_CODEX_BIN || "codex", ["login", "status"], { windowsHide: true, stdio: "ignore" });
+      let child;
+      try {
+        const command = resolveCodexForSpawn({ spawnProcess: readinessSpawn, resolveCommand: readinessResolveCommand });
+        child = readinessSpawn(command.command, [...command.argsPrefix, "login", "status"], { windowsHide: true, shell: false, stdio: "ignore" });
+      } catch {
+        resolveReady(false);
+        return;
+      }
       const lifecycle = watchProcess(child);
       let stopping = false;
       const timer = setTimeout(() => {
@@ -39072,7 +39212,7 @@ function createEnhancer({
 }
 
 // src/server.mjs
-var here = dirname(fileURLToPath(import.meta.url));
+var here = dirname2(fileURLToPath(import.meta.url));
 var UI_URI = "ui://research-prompt-preview/panel.html";
 var contextPacketSchema = external_exports.object({
   label: external_exports.string().max(300).optional(),
@@ -39091,7 +39231,7 @@ var enhancementInputSchema = { original: external_exports.string().min(1).max(2e
 var cancellationInputSchema = { contextHandle: external_exports.string().min(1).max(100), requestId: external_exports.string().min(1).max(100) };
 var refreshInputSchema = { contextHandle: external_exports.string().min(1).max(100), scopeKey: external_exports.string().min(1).max(300), contextPacket: contextPacketSchema, forceRead: external_exports.boolean().default(false) };
 var errorResult = (e) => ({ isError: true, content: [{ type: "text", text: e.message }], structuredContent: { error: e.message, ...e.code ? { code: e.code } : {}, ...e.inference ? { inference: e.inference } : {} } });
-function createMcp({ enhancer = createEnhancer(), panelPath = join2(here, "panel.html") } = {}) {
+function createMcp({ enhancer = createEnhancer(), panelPath = join3(here, "panel.html") } = {}) {
   const server = new McpServer({ name: "research-prompt-preview", version: VERSION });
   N3(server, "research-prompt-preview", UI_URI, {}, async () => ({ contents: [{
     uri: UI_URI,
@@ -39162,7 +39302,7 @@ function createMcp({ enhancer = createEnhancer(), panelPath = join2(here, "panel
   }, async (args) => ({ content: [], structuredContent: enhancer.cancel(args) }));
   return server;
 }
-function createPreviewServer({ enhancer = createEnhancer(), panelPath = join2(here, "panel.html") } = {}) {
+function createPreviewServer({ enhancer = createEnhancer(), panelPath = join3(here, "panel.html") } = {}) {
   const token = randomBytes(32).toString("hex");
   return createServer(async (req, res) => {
     const address = req.socket.localAddress;

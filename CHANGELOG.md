@@ -2,6 +2,19 @@
 
 Version numbers apply to the public distribution of Codex Prompt Enhancer. Published release assets are versioned; fixes are delivered in a new release.
 
+## 1.0.1-rc.1 — Local candidate, not published
+
+The latest published release remains **1.0.0**. This candidate is being prepared locally. Publication of the fix is on hold until the [independent real desktop acceptance checklist](docs/desktop-acceptance.md) is completed. Automated, packaged-server or synthetic-host tests do not satisfy that gate.
+
+- Resolve Codex launch commands consistently for enhancement, model discovery, context reading and installation checks.
+- Support native executables and the verified official `@openai/codex` npm `bin/codex.js` entry. On Windows, call that official entry with Node instead of executing or interpreting `.cmd`/`.ps1` shim contents; retain the npm launcher's own selection behavior.
+- Reject an invalid explicit `PROMPT_CODEX_BIN` instead of silently choosing another installation. Automatic resolution does not search the project working directory for an executable or package.
+- Add `node scripts/install.mjs --check` and JSON preflight reporting for environment requirements, package integrity and conflicting plugin sources before any installation. Model access and desktop behavior remain explicitly untested by preflight.
+- Document candidate status, version-pinned access to the existing published release, and a manual acceptance checklist that keeps the existing private plugin and its drafts untouched.
+- Preserve the persistent panel, original/undo workflow, context refresh, language behavior and manual draft adoption. This fix adds no permanent service. The npm path retains the official launcher and can add a temporary Node wrapper while Codex runs. A single idle Windows sample observed about 62.9 MiB working set and 23.6 MiB private bytes for that wrapper alone; these are different metrics, not amounts to add together. Peak usage and long-running behavior have not been benchmarked. See [measurement limits and tradeoffs](docs/compatibility.md#data-and-resource-boundaries).
+
+Local Windows candidate validation passed the build, offline packaged-plugin smoke check and all 10 synthetic-host browser checks. `node --test` reported **196 tests: 194 passed, 2 POSIX-only tests skipped, 0 failed**. Independent CLI preflight passed for official npm Codex 0.173.0 and native Codex 0.171.0-alpha.13.2; both were signed out and reported desktop capability as untested. An npm-only PATH check also launched successfully without `PROMPT_CODEX_BIN`. No real model calls or real chat reads/writes were performed by these checks. GitHub CI was not rerun for this candidate. These are local test/CLI observations, not real desktop acceptance, which remains **not completed**. See [the validation scope](docs/compatibility.md#candidate-validation).
+
 ## 1.0.0 — 2026-12-03
 
 First public release, developed from the private v0.7.1 line.

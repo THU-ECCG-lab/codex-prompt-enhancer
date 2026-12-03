@@ -1,5 +1,6 @@
 import { VERSION } from './version.mjs';
 import { spawn } from 'node:child_process';
+import { resolveCodexForSpawn } from './codex-command.mjs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { watchProcess } from './process-lifecycle.mjs';
@@ -70,13 +71,14 @@ export function extractRecentThreadContext({ threadId, turns, capturedAt = new D
     newestTurnId: retained.at(-1)?.id || null, truncated, partial: truncated };
 }
 
-export function readCodexThreadContext({ threadId, signal, binary = process.env.PROMPT_CODEX_BIN || 'codex', timeoutMs = 8000,
-  spawnProcess = spawn, now = Date.now } = {}) {
+export function readCodexThreadContext({ threadId, signal, binary, timeoutMs = 8000,
+  spawnProcess = spawn, resolveCommand, now = Date.now } = {}) {
   const chatId = validateThreadId(threadId);
   if (signal?.aborted) return Promise.reject(cancelled());
   return new Promise((resolve, reject) => {
-    const child = spawnProcess(binary, ['app-server', '--listen', 'stdio://'], { cwd: tmpdir(), windowsHide: true,
-      stdio: ['pipe', 'pipe', 'pipe'], env: process.env });
+    const command = resolveCodexForSpawn({ binary, spawnProcess, resolveCommand });
+    const child = spawnProcess(command.command, [...command.argsPrefix, 'app-server', '--listen', 'stdio://'], { cwd: tmpdir(), windowsHide: true,
+      shell: false, stdio: ['pipe', 'pipe', 'pipe'], env: process.env });
     const lifecycle = watchProcess(child);
     let settled = false, pending = '', expected = 0, responseBytes = 0;
     const finish = (error, value) => {

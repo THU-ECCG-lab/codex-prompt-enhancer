@@ -1,5 +1,6 @@
 import { VERSION } from './version.mjs';
 import { spawn } from 'node:child_process';
+import { resolveCodexForSpawn } from './codex-command.mjs';
 import { tmpdir } from 'node:os';
 import { watchProcess } from './process-lifecycle.mjs';
 import { createWorkQueue } from './work-queue.mjs';
@@ -27,9 +28,10 @@ export function normalizeModelOptions(items) {
   });
 }
 
-export function discoverCodexModels({ binary = process.env.PROMPT_CODEX_BIN || 'codex', timeoutMs = 8000, terminateTimeoutMs = 3000, spawnProcess = spawn, signal } = {}) {
+export function discoverCodexModels({ binary, timeoutMs = 8000, terminateTimeoutMs = 3000, spawnProcess = spawn, resolveCommand, signal } = {}) {
   return discoveryQueue.run(() => new Promise((resolve, reject) => {
-    const child = spawnProcess(binary, ['app-server', '--listen', 'stdio://'], { cwd: tmpdir(), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: process.env });
+    const command = resolveCodexForSpawn({ binary, spawnProcess, resolveCommand });
+    const child = spawnProcess(command.command, [...command.argsPrefix, 'app-server', '--listen', 'stdio://'], { cwd: tmpdir(), windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'], env: process.env });
     const lifecycle = watchProcess(child);
     let settled = false, pending = '', expected = 0, pages = 0;
     const models = [];

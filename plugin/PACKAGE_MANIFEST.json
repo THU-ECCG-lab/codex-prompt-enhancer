@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "research-prompt-preview",
-  "version": "1.0.0",
+  "version": "1.0.1-rc.1",
   "files": [
     {
       "path": "LICENSE",
@@ -15,13 +15,13 @@
     },
     {
       "path": "dist/panel.html",
-      "bytes": 1116978,
-      "sha256": "3b20ea605a782412afbe420ea19726a5bae5638144a99633e962624db715e3ed"
+      "bytes": 1116983,
+      "sha256": "6f45f4cd1aee49fd194d2387bd95b2dcdc3e5aa5fc2ee6084be80d61a3497a05"
     },
     {
       "path": "dist/server.mjs",
-      "bytes": 1537055,
-      "sha256": "dccc781d343ac11ece6c1a4103c6ed883487b1daa8896964842db07ff4a07384"
+      "bytes": 1544059,
+      "sha256": "71ab14001dd378e330ae28783d4a3563e588d1ef18e2ac4bba2760a01a08cc8a"
     },
     {
       "path": "mcp.json",
@@ -30,8 +30,8 @@
     },
     {
       "path": "plugin.json",
-      "bytes": 1277,
-      "sha256": "7cc6d704652e684f0a24ad38b7cb9ed5a0cfcb7ba14903b3380a231b62111762"
+      "bytes": 1282,
+      "sha256": "ad5f3778c0cb51847719811b9e8e0b08434234fb9b292a4b07f84bc31861d9f8"
     },
     {
       "path": "skills/research-prompt-preview/SKILL.md",

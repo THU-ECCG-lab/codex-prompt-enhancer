@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { resolveCodexForSpawn } from './codex-command.mjs';
 import { open, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { join, resolve, basename, sep } from 'node:path';
@@ -103,9 +104,9 @@ export function codexFailureMessage(errorText) {
   if (/auth|login|401|403/i.test(errorText)) return 'Codex 登录或模型权限不可用，请先登录后重试。';
   return '模型调用未完成，请检查 Codex 登录和网络后重试。';
 }
-export async function codexGenerate(prompt, { binary = process.env.PROMPT_CODEX_BIN || 'codex', signal,
+export async function codexGenerate(prompt, { binary, signal,
   model = process.env.PROMPT_CODEX_MODEL || 'gpt-6.2-sol', effort = process.env.PROMPT_CODEX_EFFORT || 'low', lean = true, onDiagnostic,
-  spawnProcess = spawn, timeoutMs = 90000, terminateTimeoutMs = 3000 } = {}) {
+  spawnProcess = spawn, resolveCommand, timeoutMs = 90000, terminateTimeoutMs = 3000 } = {}) {
   const started = Date.now();
   const temp = await mkdtemp(join(tmpdir(), 'research-prompt-preview-'));
   const schemaFile = join(temp, 'response.schema.json'), outputFile = join(temp, 'response.json'), instructionsFile = join(temp, 'editor.md');
@@ -118,7 +119,8 @@ export async function codexGenerate(prompt, { binary = process.env.PROMPT_CODEX_
     const args = codexArgs({ model, effort, schemaFile, outputFile, instructionsFile, lean });
     await new Promise((ok, fail) => {
       if (signal?.aborted) return fail(new Error('已取消增强；用量可能尚未返回。'));
-      const child = spawnProcess(binary, args, { cwd: temp, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'], env: process.env });
+      const command = resolveCodexForSpawn({ binary, spawnProcess, resolveCommand });
+      const child = spawnProcess(command.command, [...command.argsPrefix, ...args], { cwd: temp, windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'], env: process.env });
       lifecycle = watchProcess(child);
       child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
       let errorText = '', settled = false, forcedError = null, stopping = false;
@@ -196,7 +198,7 @@ export function createEnhancer({ generate, backend = process.env.PROMPT_BACKEND 
   model = backend === 'openai' ? process.env.PROMPT_OPENAI_MODEL : process.env.PROMPT_CODEX_MODEL || 'gpt-6.2-sol',
   effort = process.env.PROMPT_CODEX_EFFORT || 'low', lean = process.env.PROMPT_LEAN_MODE !== 'false',
   now = Date.now, cacheTtlMs = 600000, cacheMaxEntries = 32, cacheMaxBytes = 4 * 1024 * 1024, maxQueued = 4, maxSubscribers = 32,
-  modelOptions, discoverModels, readThreadContext, readinessSpawn = spawn, readinessTimeoutMs = 5000, readinessTerminateTimeoutMs = 3000 } = {}) {
+  modelOptions, discoverModels, readThreadContext, readinessSpawn = spawn, readinessResolveCommand, readinessTimeoutMs = 5000, readinessTerminateTimeoutMs = 3000 } = {}) {
   const contexts = createContextStore({ now, readThreadContext: readThreadContext !== undefined ? readThreadContext : generate ? null : createThreadContextReader({now}) });
   const latest = new Map();
   const cache = createResultCache({ ttlMs: cacheTtlMs, maxEntries: cacheMaxEntries, maxBytes: cacheMaxBytes, now,
@@ -215,7 +217,15 @@ export function createEnhancer({ generate, backend = process.env.PROMPT_BACKEND 
     if (backend === 'openai') return Boolean(process.env.OPENAI_API_KEY && model);
     if (readinessBlocked) throw readinessBlocked;
     if (!readiness) readiness = new Promise((resolveReady, rejectReady) => {
-      const child = readinessSpawn(process.env.PROMPT_CODEX_BIN || 'codex', ['login', 'status'], { windowsHide: true, stdio: 'ignore' });
+      let child;
+      try {
+        const command = resolveCodexForSpawn({ spawnProcess: readinessSpawn, resolveCommand: readinessResolveCommand });
+        child = readinessSpawn(command.command, [...command.argsPrefix, 'login', 'status'], { windowsHide: true, shell: false, stdio: 'ignore' });
+      } catch {
+        // Missing/invalid CLI configuration must not block draft editing or
+        // recovery. A false result is retried on the next status request.
+        resolveReady(false); return;
+      }
       const lifecycle = watchProcess(child);
       let stopping = false;
       const timer = setTimeout(() => {

@@ -6,26 +6,30 @@
 
 Codex Prompt Enhancer is a plugin for supported Codex desktop clients. It provides a persistent in-app panel for turning your original question into an editable draft while you continue working in the main chat. It preserves your original text, offers restore and undo, and adds the result to a draft only when you choose. **You still send the message yourself.**
 
-The first public release is **v1.0.0**, with Windows as the initial desktop support target. Validation uses offline automated tests, package checks and a synthetic-host browser harness; installation of v1.0.0 in a real Codex desktop session has not yet been verified. This is an independent project, not an official OpenAI or Tencent plugin.
+**Latest published release: v1.0.0. This checkout: v1.0.1-rc.1, a local release candidate that has not been published.** The candidate fixes Codex launcher handling and adds installation preflight checks. Publication of the fix is on hold until acceptance in an independent real desktop environment; that acceptance has not been completed. Windows remains the initial support target. Automated tests and a synthetic-host browser harness are not evidence of a real desktop installation. This is an independent project, not an official OpenAI or Tencent plugin.
 
 <img src="docs/images/panel-en.png" width="420" alt="English prompt enhancer panel showing a synthetic example and manual draft controls">
 
 *The screenshots use synthetic content in the real panel UI. They are interface examples, not evidence of model quality.*
 
-## Install
+## Installation and candidate status
 
 You need:
 
 - Node.js **22 or newer**, with `node` available on PATH.
-- The Codex CLI, with `codex` available on PATH, signed in and able to use an available model.
+- The Codex CLI, with `codex` available on PATH. Installation does not require model login; generating a rewrite requires a signed-in session and access to an available model.
 - A Codex desktop host that supports local plugins, MCP Apps and persistent in-app display. See [compatibility](docs/compatibility.md) for the supported scope.
 
-Run these commands in a terminal:
+### Published v1.0.0
+
+The latest published release remains v1.0.0. It has a known Windows launcher limitation with npm-installed Codex; the local candidate addresses this, but has not passed real desktop acceptance. Do not use the repository default branch as a shortcut to a verified fix. To select the existing published version explicitly:
 
 ```powershell
-codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git
+codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.0
 codex plugin add research-prompt-preview@codex-prompt-enhancer
 ```
+
+These commands install a plugin; they are not a preflight check. Do not run them in an existing private-plugin environment just to test the candidate.
 
 Save any important unsent draft, fully exit and reopen Codex desktop, then ask in your working chat:
 
@@ -33,7 +37,7 @@ Save any important unsent draft, fully exit and reopen Codex desktop, then ask i
 
 The technical plugin identifier remains `research-prompt-preview`; the public marketplace is `codex-prompt-enhancer`. The GitHub installation includes a prebuilt plugin, so **you do not need to run npm install**.
 
-### Install from a Release ZIP
+### Published Release ZIP
 
 Download the prebuilt plugin ZIP from [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases), check it against the published SHA-256 file, and extract it into a folder of your choice. Replace the placeholder below with the absolute path to the extracted root containing both `.agents` and `plugin`:
 
@@ -45,6 +49,18 @@ codex plugin add research-prompt-preview@codex-prompt-enhancer
 Then restart the desktop app as above. Node.js and Codex are separate prerequisites and are not included in the ZIP. GitHub's automatically generated **Source code** archives are source snapshots; use the named prebuilt plugin asset for this installation path.
 
 **Upgrading from a private/local marketplace:** copy important original text, rewrites and standing instructions first. Disable the old private-marketplace copy before enabling the public copy. Do not enable both copies together. A changed marketplace can change the host's storage scope, so automatic migration of previous drafts is not guaranteed. Existing open panels also need to be reloaded after an upgrade.
+
+### Local v1.0.1-rc.1 candidate
+
+The candidate is a local package, not a GitHub Release. The prebuilt candidate ZIP does not require `npm install`. From its extracted root or a checkout with a current prebuilt `plugin` directory, run this first:
+
+```powershell
+node scripts/install.mjs --check
+```
+
+For machine-readable results, add `--json`. This checks the environment, package inventory and conflicting installations without registering a marketplace or installing a plugin. It does not run model inference. A successful check does **not** establish model access, a signed-in session, desktop compatibility or independent desktop storage. See [preflight details](docs/compatibility.md#installation-preflight).
+
+Only after all checks pass **and an independent real desktop environment has been established**, install there with `node scripts/install.mjs`, restart that test host and follow the [desktop acceptance checklist](docs/desktop-acceptance.md). Do not install into, restart or reload your working v0.7.1 environment for this test. With no independent environment, keep the candidate uninstalled and publication on hold. Setting `CODEX_HOME` for a terminal alone does not isolate the running desktop application.
 
 ## Use it
 
@@ -105,7 +121,7 @@ npm run build
 npm test
 ```
 
-The default tests use offline fixtures and mocks; they do not invoke a real model or consume model tokens. Dependency installation needs registry access. See [CONTRIBUTING.md](CONTRIBUTING.md) for development and review expectations.
+The default tests use offline fixtures and mocks; they do not invoke a real model or consume model tokens. Dependency installation needs registry access. The candidate's [local Windows validation results](docs/compatibility.md#candidate-validation) include automated tests, package smoke checks and a synthetic-host browser run; GitHub CI was not rerun for this candidate. The manual [desktop acceptance checklist](docs/desktop-acceptance.md) is separate and uses a real signed-in model service, so those generation steps can consume tokens. See [CONTRIBUTING.md](CONTRIBUTING.md) for development and review expectations.
 
 ## Inspiration and license
 
