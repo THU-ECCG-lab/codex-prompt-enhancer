@@ -11,7 +11,8 @@ const version=JSON.parse(await readFile(new URL('../package.json',import.meta.ur
 await mkdir(output); // Refuse to overwrite an earlier verification.
 const server=spawn(process.execPath,['tests/v07-host-fixture.mjs'],{cwd:process.cwd(),windowsHide:true,stdio:['ignore','pipe','pipe']});
 let logs=''; server.stderr.on('data',x=>{logs=(logs+x).slice(-4000);});
-let browser;
+let browser, page, frame;
+const contextTrace=[];
 const checks=[],errors=[];
 const wait=async(fn,message,ms=10000)=>{const until=Date.now()+ms;while(Date.now()<until){if(await fn())return;await new Promise(r=>setTimeout(r,80));}throw new Error(message);};
 try{
@@ -20,10 +21,18 @@ try{
   const context=await browser.newContext({viewport:{width:1280,height:900},colorScheme:'light'});
   await context.addInitScript(()=>{const original=Storage.prototype.setItem;window.__draftWrites=0;Storage.prototype.setItem=function(key,value){if(key.startsWith('research-prompt-preview:v1:'))window.__draftWrites++;return original.call(this,key,value);};});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  page.on('response',async response=>{
+    if(new URL(response.url()).pathname!=='/tool')return;
+    try {
+      const request=response.request().postDataJSON(), data=await response.json(), result=data.result?.structuredContent;
+      contextTrace.push({tool:request.name,forceRead:request.arguments?.forceRead,refreshes:data.refreshes,reads:data.reads,messageVersion:data.messageVersion,summary:result?.contextPacket?.conversationSummary,sync:result?.sync,error:result?.error});
+      if(contextTrace.length>40)contextTrace.shift();
+    } catch {}
+  });
   await page.goto(origin);
   await wait(()=>page.frames().some(f=>f.url().includes('/panel')),'No embedded panel');
-  let frame=page.frames().find(f=>f.url().includes('/panel'));
+  frame=page.frames().find(f=>f.url().includes('/panel'));
   await wait(()=>frame.locator('#reconnect').isVisible(),'Missing in-place reconnect after initial status failure');
   await frame.locator('#reconnect').click();
   await wait(async()=>!(await frame.locator('#enhance').isDisabled()),'Reconnect did not enable generation');
@@ -161,5 +170,10 @@ try{
   const record={verified:true,version,checks,errors,realModelCalls:0,realChatSends:0,realTranscriptReads:0,headless:true};
   await writeFile(join(output,'result.json'),JSON.stringify(record,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify(record));
 }catch(error){
-  await writeFile(join(output,'failure.json'),JSON.stringify({message:error.message,errors,logs,checks},null,2)+'\n',{flag:'wx'});throw error;
+  let syntheticState;
+  try {
+    syntheticState={host:await page.locator('#transcript').textContent(),panel:await frame.evaluate(()=>({liveContext:document.querySelector('#liveContext')?.textContent,notice:document.querySelector('#notice')?.textContent,candidate:document.querySelector('#candidateInput')?.value,reviewHidden:document.querySelector('#acknowledgeCandidate')?.hidden,workspace:document.querySelector('#workspace')?.dataset,visibility:document.visibilityState,drafts:Object.keys(localStorage).filter(key=>key.startsWith('research-prompt-preview:v1:')).map(key=>localStorage.getItem(key))}))};
+    await frame.locator('#workspace').screenshot({path:join(output,'failure.png')});
+  } catch {}
+  await writeFile(join(output,'failure.json'),JSON.stringify({message:error.message,errors,logs,checks,syntheticState,contextTrace},null,2)+'\n',{flag:'wx'});throw error;
 }finally{await browser?.close();if(server.exitCode===null)server.kill();}
