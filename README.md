@@ -6,7 +6,7 @@
 
 Codex Prompt Enhancer is a plugin for supported Codex desktop clients. It provides a persistent in-app panel for turning your original question into an editable draft while you continue working in the main chat. It preserves your original text, offers restore and undo, and adds the result to a draft only when you choose. **You still send the message yourself.**
 
-The first public release is **v1.0.0**, with Windows as the initial desktop support target. Validation uses offline automated tests, package checks and a synthetic-host browser harness; installation of v1.0.0 in a real Codex desktop session has not yet been verified. This is an independent project, not an official OpenAI or Tencent plugin.
+The current public release is **v1.0.0**, with Windows as the initial desktop support target. Offline, package and synthetic-host checks passed; external Windows testing has since reported a startup dialog and enhancement timeouts. Full real-desktop acceptance is not complete. Read the first-use checks and known issues below; this release is not verified to work immediately on every computer. This is an independent project, not an official OpenAI or Tencent plugin.
 
 <img src="docs/images/panel-en.png" width="420" alt="English prompt enhancer panel showing a synthetic example and manual draft controls">
 
@@ -17,17 +17,44 @@ The first public release is **v1.0.0**, with Windows as the initial desktop supp
 You need:
 
 - Node.js **22 or newer**, with `node` available on PATH.
-- The Codex CLI, with `codex` available on PATH, signed in and able to use an available model.
+- A compatible Codex CLI that the plugin process can find and launch. Generation also requires authentication in that CLI environment, an accessible model and network connectivity. Registering the plugin does not establish model access.
 - A Codex desktop host that supports local plugins, MCP Apps and persistent in-app display. See [compatibility](docs/compatibility.md) for the supported scope.
+
+### Before first use
+
+The plugin ZIP does not bundle Node.js or Codex CLI, and does not automatically install the CLI, sign in or repair proxy settings. An existing usable CLI and authentication can be reused; a second installation or sign-in is not required. Reusing a desktop-bundled runtime depends on finding a compatible launch entry. A working main desktop chat alone does not establish this.
+
+Check in a terminal:
+
+```powershell
+node --version
+codex --version
+codex login status
+```
+
+- If `node` is missing or older than 22, prepare [Node.js](https://nodejs.org/en/download).
+- If `codex` is missing, follow the [official Codex CLI installation instructions](https://learn.chatgpt.com/docs/codex/cli). Installing the desktop does not guarantee that every terminal or plugin process can resolve `codex`.
+- If the CLI explicitly reports that it is signed out, run `codex login` and complete the official authentication yourself, then check `codex login status` again. Do not repeat sign-in when valid authentication already exists. See [official authentication guidance](https://learn.chatgpt.com/docs/auth); do not share authentication files, one-time codes or keys.
+- A successful login-status check only establishes readable CLI authentication state. It does not test model permissions, quota, a real network request or the desktop panel. A terminal may have different environment variables from an already-running plugin process.
+
+**Known Windows npm limitation:** v1.0.0's background launch method has a compatibility problem with npm installations exposed only through `codex.cmd`. Successful `codex --version` in PowerShell is not proof that the plugin can launch the same command. Repeated installation or generation attempts are not a diagnosis; the repair candidate is not published. The basic checks above do not remove this limitation.
+
+On its initial connection, v1.0.0 runs `codex login status`. A missing CLI or a signed-out result normally makes the panel report that the service is unavailable/disconnected and disables **Generate rewrite**, rather than starting a generation timeout. A successful status is cached, however, so later authentication expiry can surface only during generation. Reconnects, model requests or result processing can also end in a generic timeout. Timeout alone does not identify a missing installation or authentication, and does not rule out plugin compatibility defects.
+
+Enhancement runs a separate local CLI process instead of borrowing the main chat's existing model connection. It selects the panel model and uses `--ignore-user-config`; network/provider settings in the ordinary user `config.toml` may therefore differ. A repaired main-chat proxy path does not prove the enhancement route works. See [official parameter and authentication behavior](https://learn.chatgpt.com/docs/non-interactive-mode).
+
+**Version boundary:** environment preflight, the Windows npm fix and detailed safe diagnostics are in an unpublished candidate. Public v1.0.0 does not include `scripts/preflight.mjs` or `scripts/diagnose.mjs`, nor a complete first-use setup wizard. This update documents existing behavior; it does not repair the published runtime.
+
+### Install the plugin
 
 Run these commands in a terminal:
 
 ```powershell
-codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git
+codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.0
 codex plugin add research-prompt-preview@codex-prompt-enhancer
 ```
 
-Save any important unsent draft, fully exit and reopen Codex desktop, then ask in your working chat:
+Save important unsent drafts, normally quit the intended Codex desktop instance, wait for it to finish exiting, and then reopen it. Avoid rapid repeated relaunches. Then ask in your working chat:
 
 > Open the prompt enhancer panel.
 
@@ -45,6 +72,24 @@ codex plugin add research-prompt-preview@codex-prompt-enhancer
 Then restart the desktop app as above. Node.js and Codex are separate prerequisites and are not included in the ZIP. GitHub's automatically generated **Source code** archives are source snapshots; use the named prebuilt plugin asset for this installation path.
 
 **Upgrading from a private/local marketplace:** copy important original text, rewrites and standing instructions first. Disable the old private-marketplace copy before enabling the public copy. Do not enable both copies together. A changed marketplace can change the host's storage scope, so automatic migration of previous drafts is not guaranteed. Existing open panels also need to be reloaded after an upgrade.
+
+## Windows startup error dialog
+
+Some users may see `A JavaScript error occurred in the main process` with `Connection for host ID local not found` and a stack containing `getConnection` and `createAppHost`. A second launch works for some users; persistent failures have also been reported.
+
+The exception is raised while the Codex desktop main process looks up a local host connection; it is not a message generated by this plugin. Appearing after installation does not prove the plugin caused it. Whether plugin/view restoration or additional processes indirectly affect startup timing still needs controlled verification. The dialog alone also does not establish a shared cause with enhancement timeouts.
+
+Related issues and discussion:
+
+- [openai/codex #62722: the exception after quick relaunch](https://github.com/openai/codex/issues/62722).
+- [#64186: chat stalls and relaunch exception, including package 26.1120.6357.0](https://github.com/openai/codex/issues/64186).
+- [#62918: new chats cannot send and the first relaunch fails](https://github.com/openai/codex/issues/62918).
+
+**As of 2026-12-04, no maintainer-confirmed fixed version or officially supported general workaround was found in these issues and discussions.** User suggestions in the official repository are not official fixes. This project does not claim to fix the desktop main-process exception.
+
+One temporary measure to try: save drafts, normally quit the intended desktop instance, wait for that instance and its exiting helpers to finish naturally, then reopen. See a [user's successful comparison](https://github.com/openai/codex/issues/62722#issuecomment-7054637686); [another report says waiting is not reliable](https://github.com/openai/codex/issues/62722#issuecomment-7195863383), so it is not a guarantee. Do not delete authentication/chat state, clear caches or force-stop every Codex/CLI task to suppress this dialog.
+
+If it persists, record the desktop version, exit/reopen times, whether the error precedes the panel, and the second-launch result. Separately record the model, elapsed time and exact error for enhancement failures. Do not submit full chats, authentication files, proxy-subscription URLs or keys. Waiting before relaunch or fixing the main chat's proxy does not establish successful enhancement.
 
 ## Use it
 
