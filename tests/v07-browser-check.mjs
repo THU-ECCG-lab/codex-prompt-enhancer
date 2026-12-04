@@ -76,7 +76,10 @@ try{
   await frame.locator('#undo').click();
   assert.ok((await frame.locator('#candidateInput').inputValue()).startsWith(b));
   checks.push('Directly replacing original, restore and undo all stay on the current question');
-  await page.locator('#newMessage').click();await frame.locator('#refreshContext').click();
+  await page.locator('#newMessage').click();
+  // The synthetic host mutates context asynchronously; await its acknowledgement before refreshing.
+  await wait(async()=>(await page.locator('#transcript').textContent()).includes('对话更新编号：1'),'Synthetic conversation update was not acknowledged');
+  await frame.locator('#refreshContext').click();
   await wait(()=>frame.locator('#acknowledgeCandidate').isVisible(),'New background did not require review');
   const candidate=await frame.locator('#candidateInput').inputValue();
   await frame.locator('#candidateTab').click();
@@ -90,7 +93,9 @@ try{
   assert.equal(adopted.send,false);assert.equal(adopted.target,'active');assert.equal(adopted.draftCount,1);
   assert.equal(await frame.locator('#panelBody').isVisible(),true);
   checks.push('New background requires explicit review; whitespace does not bypass; adoption stays open and send:false');
-  await page.locator('#restartService').click();await frame.locator('#refreshContext').click();
+  await page.locator('#restartService').click();
+  await wait(async()=>(await page.locator('#service').textContent())==='服务重启：1','Synthetic service restart was not acknowledged');
+  await frame.locator('#refreshContext').click();
   await wait(async()=>!(await frame.locator('#refreshContext').isDisabled()),'Restart refresh did not finish');
   assert.equal(await frame.locator('#originalInput').inputValue(),b);
   checks.push('Service restart recovery preserves text in the same panel');
