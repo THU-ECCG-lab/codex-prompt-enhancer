@@ -9,6 +9,7 @@ Version numbers apply to the public distribution of Codex Prompt Enhancer. Relea
 - Classify CLI, authentication, model, quota, proxy/TLS and network failure signals. Report terminal CLI failures promptly and distinguish generation timeout from panel transport timeout.
 - Add bounded, redacted environment diagnostics and safe diagnostic copying in the panel. No raw questions, credentials, proxy values or service logs are included.
 - Separate the next selected model from a previous request's model evidence. Retain exact model IDs and distinguish requested, CLI-reported and service-returned information. Preserve historical usage after model/effort changes.
+- Keep manual context refresh clickable during a focus-triggered automatic refresh, then perform the forced read after the background check.
 - Show failed/cancelled status explicitly. Preserve the persistent panel, automatic context refresh, exact-original recovery, undo and manual draft adoption.
 - Document installation, upgrades, recovery and the latency tradeoffs of reasoning effort and longer inputs. No additional model request, third-party model API or permanent service is introduced.
 

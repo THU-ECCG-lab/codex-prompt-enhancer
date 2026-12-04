@@ -15,8 +15,8 @@
     },
     {
       "path": "dist/panel.html",
-      "bytes": 1132627,
-      "sha256": "e92fdb2b81d9020e65e6144f0fa644afe83735e64469197721c2cd043df4723a"
+      "bytes": 1132644,
+      "sha256": "9786e20bc43c3373a6cda218dfc9e7be064a5f43bfc00a09f7f87b7beeb2188a"
     },
     {
       "path": "dist/server.mjs",

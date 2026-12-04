@@ -295,7 +295,9 @@ function render({ review = true } = {}) {
   elements.clearDraft.disabled = !state.input && !state.candidate;
   setUiText(elements.storageStatus, stableScope ? '草稿按绑定的聊天保存' : '草稿按本面板保存，可恢复');
   elements.autoSync.disabled = !live || reloadRequired;
-  elements.refreshContext.disabled = !bridge || !!refreshing || requestBusy || stageBusy || reloadRequired;
+  // A focus-triggered background refresh must not disable the button between pointerdown and click.
+  // Manual refresh already waits for an automatic read and follows it with one forced read.
+  elements.refreshContext.disabled = !bridge || (!!refreshing && refreshForced) || requestBusy || stageBusy || reloadRequired;
   setUiText(elements.syncStatus, synchronization.summary);
   setUiText(elements.reviewSummary, state.candidate ? `${state.changes.length} 项改动 · ${state.assumptions.length} 项假设` : '生成后查看');
   elements.reviewAlert.hidden = !state.candidate || state.candidateStale || !state.assumptions.length;

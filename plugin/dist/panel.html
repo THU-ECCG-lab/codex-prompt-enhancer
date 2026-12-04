@@ -25511,7 +25511,7 @@ function render({ review = true } = {}) {
   elements.clearDraft.disabled = !state.input && !state.candidate;
   setUiText(elements.storageStatus, stableScope ? "\u8349\u7A3F\u6309\u7ED1\u5B9A\u7684\u804A\u5929\u4FDD\u5B58" : "\u8349\u7A3F\u6309\u672C\u9762\u677F\u4FDD\u5B58\uFF0C\u53EF\u6062\u590D");
   elements.autoSync.disabled = !live || reloadRequired;
-  elements.refreshContext.disabled = !bridge || !!refreshing || requestBusy || stageBusy || reloadRequired;
+  elements.refreshContext.disabled = !bridge || !!refreshing && refreshForced || requestBusy || stageBusy || reloadRequired;
   setUiText(elements.syncStatus, synchronization.summary);
   setUiText(elements.reviewSummary, state.candidate ? `${state.changes.length} \u9879\u6539\u52A8 \xB7 ${state.assumptions.length} \u9879\u5047\u8BBE` : "\u751F\u6210\u540E\u67E5\u770B");
   elements.reviewAlert.hidden = !state.candidate || state.candidateStale || !state.assumptions.length;

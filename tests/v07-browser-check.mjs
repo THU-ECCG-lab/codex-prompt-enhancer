@@ -88,7 +88,32 @@ try{
   await page.locator('#newMessage').click();
   // The synthetic host mutates context asynchronously; await its acknowledgement before refreshing.
   await wait(async()=>(await page.locator('#transcript').textContent()).includes('对话更新编号：1'),'Synthetic conversation update was not acknowledged');
-  await frame.locator('#refreshContext').click();
+  // Hold a focus refresh in flight to reproduce the manual-click loss deterministically.
+  let releaseBackground, finishBackground, backgroundHeld=false;
+  const backgroundFinished=new Promise(resolveFinished=>{finishBackground=resolveFinished;});
+  const backgroundGate=new Promise(resolveGate=>{releaseBackground=resolveGate;});
+  const holdBackground=async route=>{
+    const request=route.request().postDataJSON();
+    if(!backgroundHeld && request.name==='prompt_refresh_context' && request.arguments?.forceRead===false){
+      backgroundHeld=true;await backgroundGate;
+      try { await route.continue(); } finally { finishBackground(); }
+      return;
+    }
+    await route.continue();
+  };
+  await page.route(origin+'/tool',holdBackground);
+  try {
+    await frame.evaluate(()=>window.dispatchEvent(new Event('focus')));
+    await wait(()=>backgroundHeld,'Focus refresh was not intercepted');
+    assert.equal(await frame.locator('#refreshContext').isDisabled(),false,'Background focus refresh swallowed the manual refresh button');
+    await frame.locator('#refreshContext').click();
+  } finally {
+    releaseBackground();
+    if(backgroundHeld)await backgroundFinished;
+    await page.unroute(origin+'/tool',holdBackground);
+  }
+  await wait(()=>contextTrace.some(entry=>entry.tool==='prompt_refresh_context' && entry.forceRead===true && entry.messageVersion===1),'Manual refresh did not force a read after the background check');
+  await wait(async()=>(await frame.locator('#liveContext').textContent()).includes('对话更新编号：1'),'Refreshed panel did not receive the new background');
   await wait(()=>frame.locator('#acknowledgeCandidate').isVisible(),'New background did not require review');
   const candidate=await frame.locator('#candidateInput').inputValue();
   await frame.locator('#candidateTab').click();
@@ -104,13 +129,17 @@ try{
   checks.push('New background requires explicit review; whitespace does not bypass; adoption stays open and send:false');
   await page.locator('#restartService').click();
   await wait(async()=>(await page.locator('#service').textContent())==='服务重启：1','Synthetic service restart was not acknowledged');
-  await frame.locator('#refreshContext').click();
-  await wait(async()=>!(await frame.locator('#refreshContext').isDisabled()),'Restart refresh did not finish');
+  const manualRefresh=async label=>{
+    const previous=contextTrace.filter(entry=>entry.tool==='prompt_refresh_context' && entry.forceRead===true).length;
+    await frame.locator('#refreshContext').click();
+    await wait(()=>contextTrace.filter(entry=>entry.tool==='prompt_refresh_context' && entry.forceRead===true).length>previous,label+' did not return a forced read');
+    await wait(async()=>!(await frame.locator('#refreshContext').isDisabled()),label+' did not finish');
+  };
+  await manualRefresh('Restart refresh');
   assert.equal(await frame.locator('#originalInput').inputValue(),b);
   checks.push('Service restart recovery preserves text in the same panel');
   const writes=await frame.evaluate(()=>window.__draftWrites);
-  await frame.locator('#refreshContext').click();
-  await wait(async()=>!(await frame.locator('#refreshContext').isDisabled()),'Unchanged refresh did not finish');
+  await manualRefresh('Unchanged refresh');
   assert.equal(await frame.evaluate(()=>window.__draftWrites),writes);
   assert.equal(await frame.locator('#textDiff').evaluate(e=>e.childNodes.length),0);
   checks.push('Unchanged refresh does not write draft storage; folded diff has no retained DOM');
