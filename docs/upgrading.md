@@ -4,11 +4,11 @@
 
 ## 简体中文
 
-**版本边界（2026-12-04）：最新公开 Release 仍为 v1.0.0。修复候选尚未发布，也未完成独立真实桌面验收。现在没有更新的正式 Release 可按本指南升级；下述流程用于以后实际发布的版本，不是安装候选版的授权或指令。**
+**版本边界（2026-12-04）：正式 Latest 仍为 v1.0.0；v1.0.1-rc.3 是需要主动选择的 GitHub Pre-release，未完成独立真实桌面验收，正式 v1.0.1 仍暂缓。**测试 RC 请优先按[测试安装指南](testing-rc3.md#简体中文)操作；这里解释一般升级路径。main 保留稳定版程序，RC 位于独立发布分支与标签，不能通过刷新 main 得到 RC。
 
 ### 先确认目标、保存内容
 
-1. 先到 [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases)确认目标正式版本、标签和发布说明确实存在。不要把本地候选、默认分支的新提交或示例标签当成已发布升级。ZIP 用户先下载命名的预构建附件并核对该 Release 的 SHA-256，保留当前可用包和恢复路径。
+1. 先到 [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases)确认所选版本、标签和发布说明确实存在，并明确它是正式版还是主动选择的 Pre-release。不要把未发布的本地包、默认分支的新提交或示例标签当成已发布升级。ZIP 用户先下载命名的预构建附件并核对该 Release 的 SHA-256，保留当前可用包和恢复路径。
 2. 在与目标桌面相同的 Codex 环境中运行下面的只读命令，记录当前 CLI 版本、插件版本、来源名称、Git ref 或本地根目录，以及启用状态。终端另设 `CODEX_HOME` 不证明正在运行的桌面已经切换或隔离。不要公开完整环境或配置输出。
 
    ```powershell
@@ -34,7 +34,7 @@ codex plugin list --json
 
 **B. 同一公开 Git 来源，固定在 `v1.0.0` 等标签。**刷新会继续使用该来源的 ref，不会自动跳到另一版本。直接用不同 `--ref` 再次添加同名 marketplace 也会冲突，官方有[对应测试](https://github.com/openai/codex/blob/main/codex-rs/cli/tests/marketplace_add.rs)。在完成前述 Release 确认、备份和来源记录后，需要重新登记该 marketplace，再安装同一个插件标识。
 
-以下是**不可直接执行的命令模板**。只有在新正式 Release 已存在时，才逐项替换占位符并执行；`<EXISTING_PUBLISHED_RELEASE_TAG>` 必须来自该 Release，`<RECORDED_MARKETPLACE_NAME>` 必须是已核对的 `codex-prompt-enhancer`，不能改成其他来源。
+以下是**不可直接执行的命令模板**。只有在选定 Release 已存在、且你明确接受其正式／预发布状态时，才逐项替换占位符并执行；`<EXISTING_PUBLISHED_RELEASE_TAG>` 必须来自该 Release，`<RECORDED_MARKETPLACE_NAME>` 必须是已核对的 `codex-prompt-enhancer`，不能改成其他来源。
 
 ```text
 codex plugin marketplace remove <RECORDED_MARKETPLACE_NAME>
@@ -47,7 +47,7 @@ codex plugin list --json
 
 **C. Release ZIP，继续使用同一已注册根目录。**先校验新正式包，保存旧包，并确认注册的是哪个目录。让该目录完整对应新包，再运行 `codex plugin add research-prompt-preview@codex-prompt-enhancer` 并核对版本；本地目录不通过 Git `upgrade` 下载更新。不要只覆盖几个文件或混用两个版本。解压根目录应同时包含 `.agents` 和 `plugin`；不要把个人资料或草稿存进插件程序目录。
 
-**D. ZIP 解压到新目录，或在 ZIP 与 Git 来源之间切换。**同名 marketplace 的不同路径／来源会冲突，不能直接重复 `add` 覆盖。保留旧目录，先校验新包并记录旧登记，再按 B 的分步方式重新登记来源；添加 ZIP 时用 `codex plugin marketplace add "<VERIFIED_EXTRACTED_ROOT>"` 替代 Git 添加步骤。占位路径必须替换为已校验且包含 `.agents` 和 `plugin` 的根目录。当前未发布候选的 `scripts/install.mjs` 会阻止同名 marketplace 换目录，不会自动迁移；v1.0.0 不提供该预检功能。不要删除旧包来绕过冲突。
+**D. ZIP 解压到新目录，或在 ZIP 与 Git 来源之间切换。**同名 marketplace 的不同路径／来源会冲突，不能直接重复 `add` 覆盖。保留旧目录，先校验新包并记录旧登记，再按 B 的分步方式重新登记来源；添加 ZIP 时用 `codex plugin marketplace add "<VERIFIED_EXTRACTED_ROOT>"` 替代 Git 添加步骤。占位路径必须替换为已校验且包含 `.agents` 和 `plugin` 的根目录。rc.3 预发布包的 `scripts/install.mjs` 会阻止同名 marketplace 换目录，不会自动迁移；v1.0.0 不提供该预检功能。不要删除旧包来绕过冲突。
 
 **E. 私有／旧本地 marketplace 迁移到公开来源。**先保存重要内容，停用旧来源插件，再按公开来源安装说明启用新来源；不要同时启用两份 `research-prompt-preview`。marketplace 名称参与插件标识，不能把私有来源当成同一公开插件的普通升级。候选安装器会阻止另一个来源仍启用的情况，不会替你停用或迁移。草稿和设置可能无法跨宿主存储范围自动恢复；保留旧来源直到新环境核对完成，不必先卸载。若只是同一个公开 marketplace 换 ZIP 路径，使用 D。[官方插件启停说明](https://learn.chatgpt.com/docs/plugins#plugin-browser-in-codex-cli)
 
@@ -61,11 +61,11 @@ v1.0.0 与当前修复候选保持插件名 `research-prompt-preview`、公开 m
 
 ## English
 
-**Release boundary (2026-12-04): v1.0.0 remains the latest public Release. The repair candidate is unpublished and has not completed independent real-desktop acceptance. There is no newer formal Release to install using this guide today. The steps below are for a future published release, not instructions or authorization to install a candidate.**
+**Release boundary (2026-12-04): stable Latest remains v1.0.0; v1.0.1-rc.3 is an opt-in GitHub Pre-release without completed independent desktop acceptance. Stable v1.0.1 is still on hold.** For RC use the [test installation guide](testing-rc3.md#english); this document explains general upgrade paths. main retains the stable runtime; RC is on its own release branch/tag, so refreshing main does not select RC.
 
 ### Confirm the target and preserve your work
 
-1. First verify that the intended formal version, tag and release notes actually exist on [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases). A local candidate, a newer default-branch commit or an example tag is not a published upgrade. ZIP users should download the named prebuilt asset, verify its published SHA-256, and keep the working package and a recovery path.
+1. First verify that the selected version, tag and release notes actually exist, and distinguish stable releases from an intentionally selected Pre-release on [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases). An unpublished local package, a newer default-branch commit or an example tag is not a published upgrade. ZIP users should download the named prebuilt asset, verify its published SHA-256, and keep the working package and a recovery path.
 2. Run these read-only commands in the Codex environment used by the intended desktop. Record the CLI and plugin versions, marketplace name, Git ref or local root, and enabled state. Setting `CODEX_HOME` in a terminal does not establish that a running desktop has switched environment or is isolated. Do not publish complete environment or configuration output.
 
    ```powershell
@@ -91,7 +91,7 @@ Keep the marketplace name: omitting it refreshes all configured Git marketplaces
 
 **B. Same public Git source, pinned to a tag such as `v1.0.0`.** Refreshing keeps that source's ref; it does not jump to a new version. Adding the same marketplace with a different `--ref` also conflicts, as covered by an [official test](https://github.com/openai/codex/blob/main/codex-rs/cli/tests/marketplace_add.rs). After confirming the Release, preserving your work and recording the existing source, re-register the marketplace and install the same plugin identifier.
 
-This is a **non-executable template**. Replace each placeholder only after the new formal Release exists. `<EXISTING_PUBLISHED_RELEASE_TAG>` must come from that Release; `<RECORDED_MARKETPLACE_NAME>` must be the verified `codex-prompt-enhancer`, not another source.
+This is a **non-executable template**. Replace each placeholder only after the selected Release exists and you accept its stable/pre-release status. `<EXISTING_PUBLISHED_RELEASE_TAG>` must come from that Release; `<RECORDED_MARKETPLACE_NAME>` must be the verified `codex-prompt-enhancer`, not another source.
 
 ```text
 codex plugin marketplace remove <RECORDED_MARKETPLACE_NAME>
@@ -104,7 +104,7 @@ Continue only after each step succeeds. If re-registration fails, stop and resto
 
 **C. Release ZIP, keeping the same registered root.** Verify the new formal package, retain the old one, and confirm the registered directory. Make that directory match the complete new package, then run `codex plugin add research-prompt-preview@codex-prompt-enhancer` and verify the version. A local directory does not receive downloads through Git `upgrade`. Do not replace only selected files or mix versions. The extracted root must contain both `.agents` and `plugin`; keep personal files and drafts outside the program directory.
 
-**D. ZIP extracted to a new directory, or switching between ZIP and Git.** A different path/source with the same marketplace name conflicts; repeating `add` does not overwrite the registration. Keep the old directory, verify the new package, record the old registration, then re-register the source step by step as in B. For a ZIP, substitute `codex plugin marketplace add "<VERIFIED_EXTRACTED_ROOT>"` for the Git-add step, using the verified root containing `.agents` and `plugin`. The unpublished candidate's `scripts/install.mjs` blocks a conflicting marketplace directory and does not migrate it automatically; public v1.0.0 does not provide that preflight. Do not delete the old package to bypass the conflict.
+**D. ZIP extracted to a new directory, or switching between ZIP and Git.** A different path/source with the same marketplace name conflicts; repeating `add` does not overwrite the registration. Keep the old directory, verify the new package, record the old registration, then re-register the source step by step as in B. For a ZIP, substitute `codex plugin marketplace add "<VERIFIED_EXTRACTED_ROOT>"` for the Git-add step, using the verified root containing `.agents` and `plugin`. The rc.3 Pre-release's `scripts/install.mjs` blocks a conflicting marketplace directory and does not migrate it automatically; public v1.0.0 does not provide that preflight. Do not delete the old package to bypass the conflict.
 
 **E. Migrating from a private/older local marketplace to the public source.** Preserve important content, disable the old-source plugin, then enable the public plugin using the installation instructions. Do not enable two copies of `research-prompt-preview` together. The marketplace name forms part of the plugin identifier, so this is a source migration rather than an ordinary update of the public plugin. The candidate installer blocks another enabled source; it does not disable or migrate it for you. Drafts and settings may not transfer across host storage scopes. Keep the old source until verification is complete; uninstalling first is unnecessary. For a changed ZIP path under the same public marketplace, use D. [Official enable/disable guidance](https://learn.chatgpt.com/docs/plugins#plugin-browser-in-codex-cli)
 

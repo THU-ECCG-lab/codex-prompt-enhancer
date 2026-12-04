@@ -6,7 +6,9 @@
 
 Codex Prompt Enhancer is a plugin for supported Codex desktop clients. It provides a persistent in-app panel for turning your original question into an editable draft while you continue working in the main chat. It preserves your original text, offers restore and undo, and adds the result to a draft only when you choose. **You still send the message yourself.**
 
-The current public release is **v1.0.0**, with Windows as the initial desktop support target. Offline, package and synthetic-host checks passed; external Windows testing has since reported a startup dialog and enhancement timeouts. Full real-desktop acceptance is not complete. Read the first-use checks and known issues below; this release is not verified to work immediately on every computer. This is an independent project, not an official OpenAI or Tencent plugin.
+The latest stable release is **v1.0.0**, with Windows as the initial desktop support target. Offline, package and synthetic-host checks passed; external Windows testing has since reported a startup dialog and enhancement timeouts. Full real-desktop acceptance is not complete. Read the first-use checks and known issues below; this release is not verified to work immediately on every computer. This is an independent project, not an official OpenAI or Tencent plugin.
+
+**Opt-in testing:** [v1.0.1-rc.3 Pre-release](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.1-rc.3) includes Windows npm launch fixes, preflight, diagnostics and clearer model evidence. Independent real-desktop acceptance is pending. Read the [new-install / existing-version guide](docs/testing-rc3.md#english) before testing. The commands below remain pinned to stable v1.0.0; main keeps stable runtime code.
 
 <img src="docs/images/panel-en.png" width="420" alt="English prompt enhancer panel showing a synthetic example and manual draft controls">
 
@@ -37,13 +39,13 @@ codex login status
 - If the CLI explicitly reports that it is signed out, run `codex login` and complete the official authentication yourself, then check `codex login status` again. Do not repeat sign-in when valid authentication already exists. See [official authentication guidance](https://learn.chatgpt.com/docs/auth); do not share authentication files, one-time codes or keys.
 - A successful login-status check only establishes readable CLI authentication state. It does not test model permissions, quota, a real network request or the desktop panel. A terminal may have different environment variables from an already-running plugin process.
 
-**Known Windows npm limitation:** v1.0.0's background launch method has a compatibility problem with npm installations exposed only through `codex.cmd`. Successful `codex --version` in PowerShell is not proof that the plugin can launch the same command. Repeated installation or generation attempts are not a diagnosis; the repair candidate is not published. The basic checks above do not remove this limitation.
+**Known Windows npm limitation:** v1.0.0's background launch method has a compatibility problem with npm installations exposed only through `codex.cmd`. Successful `codex --version` in PowerShell is not proof that the plugin can launch the same command. Repeated installation or generation attempts are not a diagnosis; the repair is available in the v1.0.1-rc.3 Pre-release for independent testing. The basic checks above do not remove this limitation.
 
 On its initial connection, v1.0.0 runs `codex login status`. A missing CLI or a signed-out result normally makes the panel report that the service is unavailable/disconnected and disables **Generate rewrite**, rather than starting a generation timeout. A successful status is cached, however, so later authentication expiry can surface only during generation. Reconnects, model requests or result processing can also end in a generic timeout. Timeout alone does not identify a missing installation or authentication, and does not rule out plugin compatibility defects.
 
 Enhancement runs a separate local CLI process instead of borrowing the main chat's existing model connection. It selects the panel model and uses `--ignore-user-config`; network/provider settings in the ordinary user `config.toml` may therefore differ. A repaired main-chat proxy path does not prove the enhancement route works. See [official parameter and authentication behavior](https://learn.chatgpt.com/docs/non-interactive-mode).
 
-**Version boundary:** environment preflight, the Windows npm fix and detailed safe diagnostics are in an unpublished candidate. Public v1.0.0 does not include `scripts/preflight.mjs` or `scripts/diagnose.mjs`, nor a complete first-use setup wizard. This update documents existing behavior; it does not repair the published runtime.
+**Version boundary:** environment preflight, the Windows npm fix and detailed safe diagnostics are in the v1.0.1-rc.3 Pre-release. Public v1.0.0 does not include `scripts/preflight.mjs` or `scripts/diagnose.mjs`, nor a complete first-use setup wizard. This update documents existing behavior; it does not repair the published runtime.
 
 ### Install the plugin
 
@@ -62,6 +64,8 @@ The technical plugin identifier remains `research-prompt-preview`; the public ma
 
 ### Install from a Release ZIP
 
+This section describes v1.0.0. To test rc.3, follow the [RC installation guide](docs/testing-rc3.md#english), including preflight and existing-source checks.
+
 Download the prebuilt plugin ZIP from [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases), check it against the published SHA-256 file, and extract it into a folder of your choice. Replace the placeholder below with the absolute path to the extracted root containing both `.agents` and `plugin`:
 
 ```powershell
@@ -73,7 +77,7 @@ Then restart the desktop app as above. Node.js and Codex are separate prerequisi
 
 ### Upgrade an existing installation
 
-You normally do not need to uninstall the plugin first. Read the [upgrade guide](docs/upgrading.md#english) before changing a pinned Git tag, a ZIP path or a private source. It covers backups, source conflicts and unverified draft migration. **v1.0.0 remains the latest public Release; the repair candidate is not published.**
+You normally do not need to uninstall the plugin first. Read the [upgrade guide](docs/upgrading.md#english) before changing a pinned Git tag, a ZIP path or a private source. It covers backups, source conflicts and unverified draft migration. **v1.0.0 remains stable Latest; v1.0.1-rc.3 is a testing Pre-release, not stable v1.0.1.**
 
 **Upgrading from a private/local marketplace:** copy important original text, rewrites and standing instructions first. Disable the old private-marketplace copy before enabling the public copy. Do not enable both copies together. A changed marketplace can change the host's storage scope, so automatic migration of previous drafts is not guaranteed. Existing open panels also need to be reloaded after an upgrade.
 
