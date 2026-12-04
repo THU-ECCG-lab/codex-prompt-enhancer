@@ -2,6 +2,15 @@
 
 Version numbers apply to the public distribution of Codex Prompt Enhancer. Published release assets are versioned; fixes are delivered in a new release.
 
+## 1.0.1-rc.3 — Local candidate, not published
+
+- Separate the next requested model from the model recorded for a previous enhancement. Use readable catalog labels, retain exact model IDs in details, and distinguish requested, CLI-reported and service-returned evidence without guessing missing confirmation.
+- Label failed and cancelled requests explicitly, including failures with telemetry. Keep earlier model/effort usage and timing marked as historical after changing settings. Model and language selection do not trigger generation.
+- Add bilingual upgrade guidance for branch/tag sources, local ZIP paths and private-source migration. Retain existing draft and preference keys/formats; real-desktop upgrade and draft restoration remain unverified.
+- Preserve the right-side workflow, original/undo and manual draft adoption. No new dependency, background service or model call is introduced. The bundled panel increases by 3,110 bytes versus rc.2; this is file size, not measured RAM usage.
+
+Local rc.3 validation: 231 offline tests (229 passed, 2 POSIX-only skipped), 12 synthetic-host browser checks, and packaged offline MCP smoke passed. Chinese/English model displays were visually inspected. Zero real model calls or real chat reads/sends were made. Independent real-desktop acceptance remains pending; rc.3 is not published or installed into the working environment.
+
 ## 1.0.1-rc.2 — Local candidate, not published
 
 - Keep the Windows native/npm launcher fix and preflight from rc.1.

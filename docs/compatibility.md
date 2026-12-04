@@ -4,7 +4,7 @@
 
 ## Supported environment
 
-The desktop support target is **Windows with a compatible Codex desktop host**. The latest published release is v1.0.0; this checkout is the unpublished local **v1.0.1-rc.2 candidate**. The candidate addresses Windows npm launcher handling and adds installation preflight. Its publication is on hold pending acceptance in an independent real desktop environment. Offline automated tests, packaged-server checks and a synthetic-host browser harness do not establish real desktop installation or operation. The persistent right-side workflow was previously used in the private v0.7.1 Windows version.
+The desktop support target is **Windows with a compatible Codex desktop host**. The latest published release is v1.0.0; this checkout is the unpublished local **v1.0.1-rc.3 candidate**. The candidate addresses Windows npm launcher handling and adds installation preflight. Its publication is on hold pending acceptance in an independent real desktop environment. Offline automated tests, packaged-server checks and a synthetic-host browser harness do not establish real desktop installation or operation. The persistent right-side workflow was previously used in the private v0.7.1 Windows version.
 
 Required components:
 
@@ -25,6 +25,12 @@ The terminal commands `codex plugin marketplace` and `codex plugin add` must be 
 The panel requests persistent in-app display. The host decides its exact placement, size and lifecycle. A right-side panel was used in the private v0.7.1 development desktop setup; this is not a promise that every host places it on the right, or proof of a real-host v1.0.0 installation.
 
 ## Candidate validation
+
+Current rc.3 passed 231 offline tests (229 passed, 2 POSIX-only skipped), 12 isolated synthetic-host browser checks and packaged offline MCP smoke. Model display was visually inspected in Chinese and English, including changing the next model while retaining earlier evidence and tokens. No real model calls or chat reads/sends were made. Independent real desktop installation, upgrade and draft restoration remain unverified.
+
+This update adds no dependency, persistent process or model request. The bundled panel is 3,110 bytes larger than rc.2; this is a file-size comparison, not a RAM measurement. Storage keys and schema are unchanged. See the [upgrade guide](upgrading.md).
+
+### Earlier rc.2 validation
 
 The following rc.2 results were verified locally on Windows with Node.js 26.3.1. GitHub CI and independent real desktop acceptance were not run. No real model, chat read or chat send was used.
 
@@ -122,7 +128,7 @@ Enhancement starts a separate local `codex exec` process with an explicit `--mod
 
 Model availability is determined by the signed-in Codex environment. A listed model is not evidence that every model/effort combination has been tested. The selected enhancer model is separate from the main chat's model.
 
-The UI distinguishes the requested/configured model, runtime-reported model and service-confirmed model when such evidence is returned. Missing confirmation is not filled in by inference.
+The UI separately shows the next request model and the model requested for the displayed record. A readable name is presentation only; exact model IDs remain visible in details and request arguments do not change. “CLI reported” is weaker evidence than the “Service returned” model field. A successful rewrite or token count does not fill in a missing service model ID. Changing model or effort keeps previous usage labelled as historical.
 
 Usage is taken from the enhancement result. Input and output form the total; cached-input and reasoning-output breakdowns are subsets, not extra amounts to add again. Unknown usage stays unknown. Saved usage shown after reopening is historical data, not a new call. Costs of the main chat and later work are outside these counters.
 
@@ -142,7 +148,7 @@ Internal source layout, test fixtures and build artifacts are not a separate sta
 
 ## 中文要点
 
-- 最新正式版仍为 v1.0.0；当前 v1.0.1-rc.2 是未发布的本地候选版，保留 Windows npm 启动与安装预检修复，并补充失败分类、面板通信取消和脱敏诊断。首次启动宿主异常未宣称修复，朋友的具体超时原因仍待其本机诊断。首发支持目标仍是兼容的 Windows Codex 桌面环境；真实独立桌面验收未完成，正式发布暂缓。旧私有 v0.7.1 右侧使用方式保留，不承诺其他平台或宿主可用。
+- 最新正式版仍为 v1.0.0；当前 v1.0.1-rc.3 是未发布的本地候选版，保留 Windows npm 启动与安装预检修复，并补充失败分类、面板通信取消和脱敏诊断。首次启动宿主异常未宣称修复，朋友的具体超时原因仍待其本机诊断。首发支持目标仍是兼容的 Windows Codex 桌面环境；真实独立桌面验收未完成，正式发布暂缓。旧私有 v0.7.1 右侧使用方式保留，不承诺其他平台或宿主可用。
 - 本地 Windows 已完成构建、离线包冒烟检查、10 项模拟宿主浏览器检查；`node --test` 共 196 项，194 通过、2 项 POSIX 专用跳过、0 失败。实际模型调用和聊天读写均为 0，这次未重跑 GitHub CI，不等于真实桌面验收。
 - 候选包先运行 `node scripts/install.mjs --check`，需要 JSON 可加 `--json`；预构建 ZIP 不需 `npm install`。预检不安装、不注册、不调用模型；返回成功不代表已登录或通过真实桌面验收。安装本身不要求模型登录，生成增强稿才需要。没有独立环境时不动现有插件与草稿。
 - 仅设置 `CODEX_HOME` 或使用配置 profile 不足以证明桌面存储隔离。真实官方 npm Codex 0.173.0 在 PATH 无原生 Codex、无手工入口覆盖时已通过启动与所需 CLI 参数检查；这不是模型调用或桌面验收。

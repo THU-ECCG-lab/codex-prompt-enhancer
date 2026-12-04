@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "research-prompt-preview",
-  "version": "1.0.1-rc.2",
+  "version": "1.0.1-rc.3",
   "description": "A persistent prompt-enhancement panel for Codex: review context-aware rewrites, preserve the original, undo, and send manually.",
   "keywords": [
     "codex",

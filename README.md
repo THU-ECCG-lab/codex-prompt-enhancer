@@ -6,7 +6,7 @@
 
 Codex Prompt Enhancer is a plugin for supported Codex desktop clients. It provides a persistent in-app panel for turning your original question into an editable draft while you continue working in the main chat. It preserves your original text, offers restore and undo, and adds the result to a draft only when you choose. **You still send the message yourself.**
 
-**Latest published release: v1.0.0. This checkout: v1.0.1-rc.2, a local release candidate that has not been published.** The candidate fixes Codex launcher handling, adds installation preflight and separates CLI/model failures from panel communication timeouts. It does not claim to fix the desktop main-process startup exception. Publication of the fix is on hold until acceptance in an independent real desktop environment; that acceptance has not been completed. Windows remains the initial support target. Automated tests and a synthetic-host browser harness are not evidence of a real desktop installation. This is an independent project, not an official OpenAI or Tencent plugin.
+**Latest published release: v1.0.0. This checkout: v1.0.1-rc.3, a local release candidate that has not been published.** The candidate fixes Codex launcher handling, adds installation preflight and separates CLI/model failures from panel communication timeouts. It does not claim to fix the desktop main-process startup exception. Publication of the fix is on hold until acceptance in an independent real desktop environment; that acceptance has not been completed. Windows remains the initial support target. Automated tests and a synthetic-host browser harness are not evidence of a real desktop installation. This is an independent project, not an official OpenAI or Tencent plugin.
 
 <img src="docs/images/panel-en.png" width="420" alt="English prompt enhancer panel showing a synthetic example and manual draft controls">
 
@@ -48,9 +48,13 @@ codex plugin add research-prompt-preview@codex-prompt-enhancer
 
 Then restart the desktop app as above. Node.js and Codex are separate prerequisites and are not included in the ZIP. GitHub's automatically generated **Source code** archives are source snapshots; use the named prebuilt plugin asset for this installation path.
 
+### Upgrade an existing installation
+
+You normally do not need to uninstall the plugin first. Read the [upgrade guide](docs/upgrading.md#english) before changing a pinned Git tag, a ZIP path or a private source. It covers backups, source conflicts and unverified draft migration. **v1.0.0 remains the latest public Release; the repair candidate is not published.**
+
 **Upgrading from a private/local marketplace:** copy important original text, rewrites and standing instructions first. Disable the old private-marketplace copy before enabling the public copy. Do not enable both copies together. A changed marketplace can change the host's storage scope, so automatic migration of previous drafts is not guaranteed. Existing open panels also need to be reloaded after an upgrade.
 
-### Local v1.0.1-rc.2 candidate
+### Local v1.0.1-rc.3 candidate
 
 The candidate is a local package, not a GitHub Release. The prebuilt candidate ZIP does not require `npm install`. From its extracted root or a checkout with a current prebuilt `plugin` directory, run this first:
 

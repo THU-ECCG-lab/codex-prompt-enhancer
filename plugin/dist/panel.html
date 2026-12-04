@@ -182,11 +182,11 @@ summary::-webkit-details-marker{display:none}
       <details id="reviewDetails"><summary>改动与假设 <span class="review-summary" id="reviewSummary">生成后查看</span></summary><section class="review-body" aria-label="增强改动审阅"><p class="hint">意图变化由本地规则提示，可能误报或漏报，不作自动裁决。</p><ul id="intentHints" class="intent-hints"></ul><div class="diff-legend"><span class="added">新增</span><span class="removed">删除</span><span>与本次输入对比</span></div><div id="textDiff" class="text-diff"></div><div class="review-columns"><div><h3>改写说明</h3><ul id="changes"></ul></div><div><h3>需要留意的假设</h3><ul id="assumptions"></ul></div></div></section></details>
       <details id="diagnosticsDetails"><summary>草稿与占用</summary><section class="context-body"><p id="diagnosticsText" class="hint"></p><div class="revision-actions"><button id="copyOriginal" type="button" class="text-button">复制完整原文</button><button id="copyCandidate" type="button" class="text-button">复制完整候选</button><button id="recoverStored" type="button" class="text-button" hidden>复制取回原记录</button></div><p class="hint">原文与撤销保留在本机。保存失败时请在关闭前复制；本面板不自动清理历史聊天的本地记录。</p></section></details>
     </div>
-    <details id="usageDetails" class="usage-details"><summary id="usageSummary">模型未确认 · 尚未调用</summary><div class="usage-body"><dl id="usageBreakdown"></dl><p id="modelText" class="hint">仅记录增强调用，不包括主聊天和后续正式任务。</p><button id="copyDiagnostic" class="text-button" type="button" hidden>复制脱敏诊断</button><button id="regenerate" class="text-button" type="button" hidden>重新生成另一版</button></div></details>
+    <details id="usageDetails" class="usage-details"><summary id="usageSummary">待调用：未选择模型 · 尚未调用</summary><div class="usage-body"><dl id="usageBreakdown"></dl><p id="modelText" class="hint">仅记录增强调用，不包括主聊天和后续正式任务。</p><button id="copyDiagnostic" class="text-button" type="button" hidden>复制脱敏诊断</button><button id="regenerate" class="text-button" type="button" hidden>重新生成另一版</button></div></details>
     <details id="settingsDetails" class="settings-details"><summary>外观与模型 <span id="settingsSummary">跟随系统</span></summary><section class="settings-body" aria-label="面板设置">
       <div class="settings-field"><label for="themeSelect">外观</label><select id="themeSelect"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></div>
       <div class="settings-field"><label for="languageSelect">界面语言</label><select id="languageSelect"><option value="zh-CN">简体中文</option><option value="en">English</option></select></div>
-      <div class="settings-field model-field"><label for="modelSelect">增强模型</label><select id="modelSelect" disabled><option value="">正在读取可选模型…</option></select></div>
+      <div class="settings-field model-field"><label for="modelSelect">下次请求模型</label><select id="modelSelect" disabled><option value="">正在读取可选模型…</option></select></div>
       <div class="settings-field"><label for="effortSelect">推理强度</label><select id="effortSelect" disabled><option value="">待模型信息</option></select></div>
       <p id="languageNote" class="hint settings-note">只切换面板界面；增强稿仍跟随原文语言。</p>
       <p id="modelSelectionNote" class="hint settings-note">模型设置只影响本插件，不改变主聊天。切换后点击“生成增强稿”才会调用。</p>
@@ -20891,7 +20891,7 @@ var init_v4 = __esm({
 });
 
 // src/version.mjs
-var VERSION = "1.0.1-rc.2";
+var VERSION = "1.0.1-rc.3";
 
 // node_modules/zod/v4/mini/parse.js
 init_core2();
@@ -24182,6 +24182,7 @@ var copy = new Map(Object.entries({
   "\u9700\u8981\u7559\u610F\u7684\u5047\u8BBE": "Assumptions to review",
   "\u5916\u89C2": "Appearance",
   "\u589E\u5F3A\u6A21\u578B": "Rewrite model",
+  "\u4E0B\u6B21\u8BF7\u6C42\u6A21\u578B": "Next request model",
   "\u63A8\u7406\u5F3A\u5EA6": "Reasoning effort",
   "\u8DDF\u968F\u7CFB\u7EDF": "System",
   "\u6D45\u8272": "Light",
@@ -24234,7 +24235,7 @@ var copy = new Map(Object.entries({
   "\u672A\u53D6\u5F97\u53EF\u9009\u6A21\u578B": "No model options available",
   "\u6B63\u5728\u8BFB\u53D6\u53EF\u9009\u6A21\u578B\u2026": "Loading model options\u2026",
   "\u5F85\u6A21\u578B\u4FE1\u606F": "Waiting for model details",
-  "\uFF08\u914D\u7F6E\uFF0C\u5F85\u9A8C\u8BC1\uFF09": " (configured, unverified)",
+  "\uFF08\u4EC5\u914D\u7F6E\uFF09": " (configuration only)",
   "\u6A21\u578B\u53EF\u9009\u5217\u8868\u4E0D\u4EE3\u8868\u672C\u6B21\u8C03\u7528\u5DF2\u83B7\u670D\u52A1\u786E\u8BA4\u3002": "An available model is not proof of which model served this request.",
   "\u6A21\u578B\u5217\u8868\u7531\u5F53\u524D\u6D4B\u8BD5\u6216\u5BBF\u4E3B\u63D0\u4F9B\u3002": "Model options are provided by the current test or host app.",
   "\u5C1A\u672A\u8BFB\u53D6\u6A21\u578B\u76EE\u5F55\uFF0C\u5F53\u524D\u53EA\u663E\u793A\u914D\u7F6E\u6A21\u578B\u3002": "The model catalog has not loaded; only the configured model is shown.",
@@ -24452,7 +24453,7 @@ var staticText = [
   [".review-columns > div:first-child h3", "\u6539\u5199\u8BF4\u660E"],
   [".review-columns > div:last-child h3", "\u9700\u8981\u7559\u610F\u7684\u5047\u8BBE"],
   ['label[for="themeSelect"]', "\u5916\u89C2"],
-  ['label[for="modelSelect"]', "\u589E\u5F3A\u6A21\u578B"],
+  ['label[for="modelSelect"]', "\u4E0B\u6B21\u8BF7\u6C42\u6A21\u578B"],
   ['label[for="effortSelect"]', "\u63A8\u7406\u5F3A\u5EA6"],
   ['#themeSelect option[value="system"]', "\u8DDF\u968F\u7CFB\u7EDF"],
   ['#themeSelect option[value="light"]', "\u6D45\u8272"],
@@ -24617,65 +24618,84 @@ function diagnosticRows(inference, language) {
   return rows;
 }
 var number4 = (value) => Number.isFinite(value) && value >= 0 ? value.toLocaleString("en-US") : "\u672A\u8FD4\u56DE";
-function modelEvidence(model = {}, language = "zh-CN") {
-  if (language === "en") {
-    if (model.confirmed) return `${model.confirmed} (service confirmed)`;
-    if (model.runtime) return `${model.runtime} (runtime)`;
-    if (model.requested) return `${model.requested} (configured, unconfirmed)`;
-    return "Model unconfirmed";
-  }
-  if (model.confirmed) return `${model.confirmed}\uFF08\u670D\u52A1\u786E\u8BA4\uFF09`;
-  if (model.runtime) return `${model.runtime}\uFF08\u8FD0\u884C\u65F6\uFF09`;
-  if (model.requested) return `${model.requested}\uFF08\u914D\u7F6E\uFF0C\u672A\u786E\u8BA4\uFF09`;
-  return "\u6A21\u578B\u672A\u786E\u8BA4";
+function modelDisplayName(id = "", options = []) {
+  if (!id) return "";
+  const label = options.find((option) => option.id === id)?.label;
+  if (typeof label === "string" && label && label !== id) return label;
+  return id === "gpt-6.2-sol" ? "GPT-6.2 Sol" : id;
 }
-function usagePresentation(inference, configuredModel2 = "", language = "zh-CN") {
-  if (language === "en") return englishUsage(inference, configuredModel2);
-  if (!inference) return { summary: `${modelEvidence({ requested: configuredModel2 })} \xB7 \u5C1A\u672A\u8C03\u7528`, rows: [] };
+function modelIdentity(id, options, missing) {
+  if (!id) return missing;
+  const label = modelDisplayName(id, options);
+  return label === id ? id : label + " (" + id + ")";
+}
+function modelEvidence(model = {}, language = "zh-CN", options = []) {
+  const en = language === "en";
+  if (model.confirmed) return (en ? "Service returned: " : "\u670D\u52A1\u8FD4\u56DE\uFF1A") + modelDisplayName(model.confirmed, options);
+  if (model.runtime) return (en ? "CLI reported: " : "CLI \u62A5\u544A\uFF1A") + modelDisplayName(model.runtime, options);
+  if (model.requested) return (en ? "Requested: " : "\u8BF7\u6C42\u6A21\u578B\uFF1A") + modelDisplayName(model.requested, options);
+  return en ? "Model not reported" : "\u6A21\u578B\u4FE1\u606F\u672A\u8FD4\u56DE";
+}
+function modelRows(inference, selectedModel, language, options) {
+  const en = language === "en", model = inference?.model || {};
+  const rows = [[en ? "Next request model" : "\u4E0B\u6B21\u8BF7\u6C42\u6A21\u578B", modelIdentity(selectedModel, options, en ? "Not selected" : "\u672A\u9009\u62E9")]];
+  if (!inference) return rows;
+  rows.push(
+    [en ? "Recorded request model" : "\u672C\u6761\u8BB0\u5F55\u8BF7\u6C42\u6A21\u578B", modelIdentity(model.requested, options, en ? "Not recorded" : "\u672A\u8BB0\u5F55")],
+    [en ? "CLI reported model" : "CLI \u62A5\u544A\u6A21\u578B", modelIdentity(model.runtime, options, en ? "Not reported" : "\u672A\u8FD4\u56DE")],
+    [en ? "Service returned model" : "\u670D\u52A1\u8FD4\u56DE\u6A21\u578B", modelIdentity(model.confirmed, options, en ? "Not reported; actual model unconfirmed" : "\u672A\u8FD4\u56DE\uFF1B\u5B9E\u9645\u6A21\u578B\u5C1A\u672A\u786E\u8BA4")]
+  );
+  return rows;
+}
+function usagePresentation(inference, configuredModel2 = "", language = "zh-CN", modelOptions2 = []) {
+  if (language === "en") return englishUsage(inference, configuredModel2, modelOptions2);
+  if (!inference) return { summary: `\u5F85\u8C03\u7528\uFF1A${modelDisplayName(configuredModel2, modelOptions2) || "\u672A\u9009\u62E9\u6A21\u578B"} \xB7 \u5C1A\u672A\u8C03\u7528`, rows: modelRows(null, configuredModel2, language, modelOptions2) };
   const usage = inference.usage;
   const cached2 = inference.cacheStatus === "hit";
   const shared = inference.cacheStatus === "shared";
   const restored = inference.restoredRecord === true;
   const previous = inference.previousQuestion === true;
-  const model = modelEvidence(inference.model);
+  const previousSettings = inference.previousSettings === true || Boolean(configuredModel2 && inference.model?.requested && configuredModel2 !== inference.model.requested);
+  const model = modelEvidence(inference.model, language, modelOptions2);
   const duration3 = Number.isFinite(inference.elapsedMs) ? `${(inference.elapsedMs / 1e3).toFixed(1)} \u79D2` : "\u8017\u65F6\u672A\u8FD4\u56DE";
   const tokens = usage && Number.isFinite(usage.totalTokens) ? `${number4(usage.totalTokens)} token` : "\u7528\u91CF\u672A\u8FD4\u56DE";
-  const prefix = restored ? `\u4E0A\u6B21\u8BB0\u5F55 \xB7 ${tokens}` : previous ? `\u4E0A\u6B21\u589E\u5F3A \xB7 ${tokens}` : cached2 ? "\u5DF2\u590D\u7528 \xB7 \u65B0\u589E\u8C03\u7528 0" : shared ? "\u5171\u4EAB\u7ED3\u679C \xB7 \u65B0\u589E\u8C03\u7528 0" : `\u672C\u6B21 ${tokens}`;
+  const prefix = restored ? `\u4E0A\u6B21\u8BB0\u5F55 \xB7 ${tokens}` : previous ? `\u4E0A\u6B21\u589E\u5F3A \xB7 ${tokens}` : previousSettings ? `\u4E0A\u6B21\u914D\u7F6E \xB7 ${tokens}` : cached2 ? "\u5DF2\u590D\u7528 \xB7 \u65B0\u589E\u8C03\u7528 0" : shared ? "\u5171\u4EAB\u8BF7\u6C42 \xB7 \u65B0\u589E\u8C03\u7528 0" : `\u672C\u6B21 ${tokens}`;
   const rows = [
-    ["\u6A21\u578B", model],
-    ["\u8C03\u7528", restored ? "\u4ECE\u672C\u804A\u5929\u7684\u672C\u5730\u8BB0\u5F55\u6062\u590D\uFF0C\u672C\u6B21\u6CA1\u6709\u8C03\u7528\u6A21\u578B" : previous ? "\u5176\u4ED6\u539F\u6587\u7684\u589E\u5F3A\u8BB0\u5F55\uFF0C\u4E0D\u662F\u5F53\u524D\u65B0\u95EE\u9898\u7684\u7528\u91CF" : cached2 ? "\u672C\u5730\u5019\u9009\u590D\u7528\uFF0C\u6CA1\u6709\u65B0\u589E\u6A21\u578B\u8C03\u7528" : shared ? "\u5171\u7528\u6B63\u5728\u8FDB\u884C\u7684\u751F\u6210\uFF0C\u6CA1\u6709\u91CD\u590D\u53D1\u8D77" : "\u72EC\u7ACB\u589E\u5F3A\u6A21\u578B\u8C03\u7528"],
-    [restored || previous || cached2 || shared ? "\u539F\u59CB\u751F\u6210\u7528\u91CF" : "\u672C\u6B21\u603B\u91CF", tokens],
+    ...modelRows(inference, configuredModel2, language, modelOptions2),
+    ["\u8C03\u7528", restored ? "\u4ECE\u672C\u804A\u5929\u7684\u672C\u5730\u8BB0\u5F55\u6062\u590D\uFF0C\u672C\u6B21\u6CA1\u6709\u8C03\u7528\u6A21\u578B" : previous ? "\u5176\u4ED6\u539F\u6587\u7684\u589E\u5F3A\u8BB0\u5F55\uFF0C\u4E0D\u662F\u5F53\u524D\u65B0\u95EE\u9898\u7684\u7528\u91CF" : previousSettings ? "\u4E4B\u524D\u914D\u7F6E\u7684\u589E\u5F3A\u8BB0\u5F55\uFF0C\u4E0D\u662F\u4E0B\u6B21\u8BF7\u6C42\u7684\u7528\u91CF" : cached2 ? "\u672C\u5730\u5019\u9009\u590D\u7528\uFF0C\u6CA1\u6709\u65B0\u589E\u6A21\u578B\u8C03\u7528" : shared ? "\u5171\u4EAB\u540C\u4E00\u6B21\u589E\u5F3A\u8BF7\u6C42\uFF0C\u6CA1\u6709\u91CD\u590D\u53D1\u8D77" : inference.newModelCalls === 0 ? "\u672C\u8BF7\u6C42\u672A\u65B0\u589E\u72EC\u7ACB\u751F\u6210\uFF1B\u7528\u91CF\u4EE5\u8FD4\u56DE\u8BB0\u5F55\u4E3A\u51C6" : "\u72EC\u7ACB\u589E\u5F3A\u8BF7\u6C42"],
+    [restored || previous || previousSettings || cached2 || shared ? "\u539F\u59CB\u751F\u6210\u7528\u91CF" : "\u672C\u6B21\u603B\u91CF", tokens],
     ["\u8F93\u5165", number4(usage?.inputTokens)],
     ["\u8F93\u51FA", number4(usage?.outputTokens)],
     ["\u7F13\u5B58\u8F93\u5165\uFF08\u5305\u542B\u5728\u8F93\u5165\u5185\uFF09", number4(usage?.cachedInputTokens)],
     ["\u63A8\u7406\u8F93\u51FA\uFF08\u5305\u542B\u5728\u8F93\u51FA\u5185\uFF09", number4(usage?.reasoningOutputTokens)],
-    [restored || cached2 || shared ? "\u539F\u59CB\u751F\u6210\u8017\u65F6" : "\u8017\u65F6", duration3]
+    [restored || previous || previousSettings || cached2 || shared ? "\u539F\u59CB\u751F\u6210\u8017\u65F6" : "\u8017\u65F6", duration3]
   ];
   if (inference.status) rows.push(["\u72B6\u6001", { cancelled: "\u5DF2\u53D6\u6D88", failed: "\u672A\u5B8C\u6210", completed: "\u5DF2\u5B8C\u6210" }[inference.status] || inference.status]);
   rows.push(...diagnosticRows(inference, language));
-  return { summary: `${model} \xB7 ${prefix}${cached2 || shared ? "" : ` \xB7 ${duration3}`}`, rows };
+  return { summary: `${model} \xB7 ${inference.status === "failed" ? "\u672A\u5B8C\u6210 \xB7 " : inference.status === "cancelled" ? "\u5DF2\u53D6\u6D88 \xB7 " : ""}${prefix}${cached2 || shared ? "" : ` \xB7 ${duration3}`}`, rows };
 }
-function englishUsage(inference, configuredModel2) {
-  if (!inference) return { summary: modelEvidence({ requested: configuredModel2 }, "en") + " \xB7 No calls yet", rows: [] };
+function englishUsage(inference, configuredModel2, modelOptions2) {
+  if (!inference) return { summary: "Next request: " + (modelDisplayName(configuredModel2, modelOptions2) || "No model selected") + " \xB7 No calls yet", rows: modelRows(null, configuredModel2, "en", modelOptions2) };
   const count = (value) => Number.isFinite(value) && value >= 0 ? value.toLocaleString("en-US") : "Not reported";
   const usage = inference.usage, cached2 = inference.cacheStatus === "hit", shared = inference.cacheStatus === "shared", restored = inference.restoredRecord === true, previous = inference.previousQuestion === true;
-  const model = modelEvidence(inference.model, "en");
+  const previousSettings = inference.previousSettings === true || Boolean(configuredModel2 && inference.model?.requested && configuredModel2 !== inference.model.requested);
+  const model = modelEvidence(inference.model, "en", modelOptions2);
   const duration3 = Number.isFinite(inference.elapsedMs) ? (inference.elapsedMs / 1e3).toFixed(1) + " s" : "Time not reported";
   const tokens = usage && Number.isFinite(usage.totalTokens) ? count(usage.totalTokens) + " tokens" : "Usage not reported";
-  const prefix = restored ? "Saved record \xB7 " + tokens : previous ? "Earlier question \xB7 " + tokens : cached2 ? "Reused \xB7 0 new calls" : shared ? "Shared result \xB7 0 new calls" : "This call: " + tokens;
+  const prefix = restored ? "Saved record \xB7 " + tokens : previous ? "Earlier question \xB7 " + tokens : previousSettings ? "Previous settings \xB7 " + tokens : cached2 ? "Reused \xB7 0 new calls" : shared ? "Shared request \xB7 0 new calls" : "This call: " + tokens;
   const rows = [
-    ["Model", model],
-    ["Call", restored ? "Restored from this chat\u2019s local record; no model called now" : previous ? "Usage from a different original, not the current question" : cached2 ? "Local draft reused; no new model call" : shared ? "Shared an in-flight generation; no duplicate call" : "Separate rewrite model call"],
-    [restored || previous || cached2 || shared ? "Original generation usage" : "Total this call", tokens],
+    ...modelRows(inference, configuredModel2, "en", modelOptions2),
+    ["Call", restored ? "Restored from this chat\u2019s local record; no model called now" : previous ? "Usage from a different original, not the current question" : previousSettings ? "Usage from earlier settings, not the next request" : cached2 ? "Local draft reused; no new model call" : shared ? "Shared the same rewrite request; no duplicate call" : inference.newModelCalls === 0 ? "No separate generation started for this request; see reported usage" : "Separate rewrite request"],
+    [restored || previous || previousSettings || cached2 || shared ? "Original generation usage" : "Total this call", tokens],
     ["Input", count(usage?.inputTokens)],
     ["Output", count(usage?.outputTokens)],
     ["Cached input (included in input)", count(usage?.cachedInputTokens)],
     ["Reasoning output (included in output)", count(usage?.reasoningOutputTokens)],
-    [restored || cached2 || shared ? "Original generation time" : "Time", duration3]
+    [restored || previous || previousSettings || cached2 || shared ? "Original generation time" : "Time", duration3]
   ];
   if (inference.status) rows.push(["Status", { cancelled: "Cancelled", failed: "Incomplete", completed: "Completed" }[inference.status] || inference.status]);
   rows.push(...diagnosticRows(inference, "en"));
-  return { summary: model + " \xB7 " + prefix + (cached2 || shared ? "" : " \xB7 " + duration3), rows };
+  return { summary: model + " \xB7 " + (inference.status === "failed" ? "Incomplete \xB7 " : inference.status === "cancelled" ? "Cancelled \xB7 " : "") + prefix + (cached2 || shared ? "" : " \xB7 " + duration3), rows };
 }
 function createAutoScheduler({ run, clock = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout, delay = 3e3, interval = 8e3 }) {
   let timer, queued = false, enabled = false, composing2 = false, busy = false, lastEdit = 0, lastCall = -Infinity;
@@ -25252,7 +25272,7 @@ listen(systemTheme, "change", applyTheme);
 function renderModelOptionLabels() {
   for (const option of elements.modelSelect.options) {
     const model = modelOptions.find((item) => item.id === option.value);
-    option.textContent = model ? model.label + (model.availability === "configured" ? t("\uFF08\u914D\u7F6E\uFF0C\u5F85\u9A8C\u8BC1\uFF09") : "") : t(backendReady ? "\u672A\u53D6\u5F97\u53EF\u9009\u6A21\u578B" : "\u6B63\u5728\u8BFB\u53D6\u53EF\u9009\u6A21\u578B\u2026");
+    option.textContent = model ? modelDisplayName(model.id, modelOptions) + (model.availability === "configured" ? t("\uFF08\u4EC5\u914D\u7F6E\uFF09") : "") : t(backendReady ? "\u672A\u53D6\u5F97\u53EF\u9009\u6A21\u578B" : "\u6B63\u5728\u8BFB\u53D6\u53EF\u9009\u6A21\u578B\u2026");
   }
 }
 function changeInterfaceLanguage(value) {
@@ -25403,11 +25423,11 @@ function releaseReview() {
   elements.assumptions.replaceChildren();
 }
 function renderUsage() {
-  const inference = state.lastInference ? { ...state.lastInference, previousQuestion: state.lastInferenceOriginal !== state.input } : null;
-  const display = usagePresentation(inference, state.modelConfig.model || configuredModel, ui.language);
   const lastConfig = state.lastInference;
   const differentSelection = lastConfig && (lastConfig.model?.requested !== state.modelConfig.model || lastConfig.requestedEffort && lastConfig.requestedEffort !== state.modelConfig.effort);
-  setUiText(elements.usageSummary, `${differentSelection ? ui.language === "en" ? "Previous settings \xB7 " : "\u4E0A\u6B21\u589E\u5F3A \xB7 " : ""}${display.summary}`);
+  const inference = lastConfig ? { ...lastConfig, previousQuestion: state.lastInferenceOriginal !== state.input, previousSettings: !!differentSelection } : null;
+  const display = usagePresentation(inference, state.modelConfig.model || configuredModel, ui.language, modelOptions);
+  setUiText(elements.usageSummary, display.summary);
   const signature = JSON.stringify(display.rows);
   if (signature !== renderedUsage) {
     renderedUsage = signature;
@@ -25601,7 +25621,7 @@ async function enhance({ forceRegenerate = false } = {}) {
   try {
     const result = await bridge.enhance({ original: token.original, contextHandle: call.contextHandle, conversationContext: effectiveConversation(targetState), contextLabel: targetState.contextLabel, includeProject: targetState.includeProject, requestId: token.id, forceRegenerate, ...call.modelConfig.model ? { model: call.modelConfig.model } : {}, effort: call.modelConfig.effort });
     if (state === targetState && !composing) syncOriginalEditor();
-    recordInference(targetState, result.inference, token.original);
+    recordInference(targetState, { ...result.inference, status: call.cancelled ? "cancelled" : "completed" }, token.original);
     if (state !== targetState || !applyResult(targetState, token, result)) {
       if (state === targetState) notice("\u8F93\u5165\u6216\u4E0A\u4E0B\u6587\u5DF2\u53D8\u5316\uFF0C\u672C\u6B21\u65E7\u7ED3\u679C\u5DF2\u5FFD\u7565\u3002");
       return;
@@ -25612,7 +25632,7 @@ async function enhance({ forceRegenerate = false } = {}) {
     persist();
   } catch (error62) {
     if (error62?.code === "PROCESS_EXIT_UNCONFIRMED") requireReload();
-    recordInference(targetState, error62?.inference || { model: { requested: call.modelConfig.model || configuredModel }, requestedEffort: call.modelConfig.effort, usage: null, status: call.cancelled ? "cancelled" : "failed" }, token.original);
+    recordInference(targetState, { model: { requested: call.modelConfig.model || configuredModel }, requestedEffort: call.modelConfig.effort, usage: null, ...error62?.inference, status: call.cancelled || error62?.inference?.cancelled ? "cancelled" : "failed" }, token.original);
     if (state === targetState && targetState.pending?.id === token.id) {
       cancelRequest(targetState);
       notice(error62?.message || "\u589E\u5F3A\u672A\u5B8C\u6210\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002", true);
@@ -25635,7 +25655,7 @@ async function cancelActive({ quiet = false } = {}) {
   render();
   try {
     const result = await bridge.cancel({ contextHandle: call.contextHandle, requestId: call.token.id });
-    if (result?.inference) recordInference(call.targetState, result.inference, call.token.original);
+    if (result?.inference) recordInference(call.targetState, { ...result.inference, status: "cancelled" }, call.token.original);
     if (!quiet && state === call.targetState) notice("\u5DF2\u53D6\u6D88\u672C\u6B21\u7B49\u5F85\uFF1B\u540E\u53F0\u5DF2\u6536\u5230\u505C\u6B62\u8BF7\u6C42\u3002\u672A\u8FD4\u56DE\u7684\u7528\u91CF\u4E0D\u6309\u96F6\u8BA1\u7B97\u3002");
   } catch (error62) {
     if (!quiet && state === call.targetState) notice(`\u5019\u9009\u7ED3\u679C\u5DF2\u4F5C\u5E9F\uFF0C\u4F46\u505C\u6B62\u540E\u53F0\u8BF7\u6C42\u672A\u786E\u8BA4\uFF1A${error62.message}`, true);
@@ -25970,7 +25990,7 @@ async function connect({ manual = false } = {}) {
     for (const model of modelOptions) {
       const option = document.createElement("option");
       option.value = model.id;
-      option.textContent = `${model.label}${model.availability === "configured" ? t("\uFF08\u914D\u7F6E\uFF0C\u5F85\u9A8C\u8BC1\uFF09") : ""}`;
+      option.textContent = `${modelDisplayName(model.id, modelOptions)}${model.availability === "configured" ? t("\uFF08\u4EC5\u914D\u7F6E\uFF09") : ""}`;
       elements.modelSelect.append(option);
     }
     if (!modelOptions.length) {

@@ -8,7 +8,7 @@ import { adoptReviewedDraft } from './adoption.mjs';
 import { syncPresentation } from './sync-status.mjs';
 import { commitEditorText, renderEditorText } from './editor-input.mjs';
 import { createState, editInput, editCandidate, editContext, editManualContext, effectiveConversation, bindContext, acceptInitialPrompt, setModelConfig, beginRequest, cancelRequest, applyResult, recordInference, restoreOriginal, undo, clearDraft, serializeState, hydrateState, diffText } from './state.mjs';
-import { usagePresentation, createAutoScheduler, safeDiagnosticRecord } from './usage.mjs';
+import { usagePresentation, modelDisplayName, createAutoScheduler, safeDiagnosticRecord } from './usage.mjs';
 import { PREFERENCES_KEY, LANGUAGE_KEY, normalizeLanguage, readPreferences, normalizeTheme, resolveTheme, modelOptionsFromStatus, selectModelConfig } from './preferences.mjs';
 
 const $ = id => document.getElementById(id);
@@ -112,7 +112,7 @@ listen(systemTheme, 'change', applyTheme);
 function renderModelOptionLabels() {
   for (const option of elements.modelSelect.options) {
     const model=modelOptions.find(item=>item.id===option.value);
-    option.textContent=model ? model.label+(model.availability==='configured'?t('（配置，待验证）'):'') : t(backendReady?'未取得可选模型':'正在读取可选模型…');
+    option.textContent=model ? modelDisplayName(model.id,modelOptions)+(model.availability==='configured'?t('（仅配置）'):'') : t(backendReady?'未取得可选模型':'正在读取可选模型…');
   }
 }
 function changeInterfaceLanguage(value) {
@@ -222,11 +222,11 @@ function releaseReview() {
   renderedReview = null; elements.textDiff.replaceChildren(); elements.changes.replaceChildren(); elements.assumptions.replaceChildren();
 }
 function renderUsage() {
-  const inference = state.lastInference ? {...state.lastInference,previousQuestion:state.lastInferenceOriginal !== state.input} : null;
-  const display = usagePresentation(inference, state.modelConfig.model || configuredModel,ui.language);
   const lastConfig = state.lastInference;
   const differentSelection = lastConfig && (lastConfig.model?.requested !== state.modelConfig.model || (lastConfig.requestedEffort && lastConfig.requestedEffort !== state.modelConfig.effort));
-  setUiText(elements.usageSummary, `${differentSelection ? ui.language === 'en' ? 'Previous settings · ' : '上次增强 · ' : ''}${display.summary}`);
+  const inference = lastConfig ? {...lastConfig,previousQuestion:state.lastInferenceOriginal !== state.input,previousSettings:!!differentSelection} : null;
+  const display = usagePresentation(inference, state.modelConfig.model || configuredModel,ui.language,modelOptions);
+  setUiText(elements.usageSummary, display.summary);
   const signature = JSON.stringify(display.rows);
   if (signature !== renderedUsage) {
   renderedUsage = signature;
@@ -377,7 +377,7 @@ async function enhance({ forceRegenerate = false } = {}) {
   try {
     const result = await bridge.enhance({ original: token.original, contextHandle: call.contextHandle, conversationContext: effectiveConversation(targetState), contextLabel: targetState.contextLabel, includeProject: targetState.includeProject, requestId: token.id, forceRegenerate, ...(call.modelConfig.model ? {model:call.modelConfig.model} : {}), effort:call.modelConfig.effort });
     if (state === targetState && !composing) syncOriginalEditor();
-    recordInference(targetState, result.inference, token.original);
+    recordInference(targetState, {...result.inference,status:call.cancelled?'cancelled':'completed'}, token.original);
     if (state !== targetState || !applyResult(targetState, token, result)) {
       if (state === targetState) notice('输入或上下文已变化，本次旧结果已忽略。');
       return;
@@ -388,7 +388,7 @@ async function enhance({ forceRegenerate = false } = {}) {
     persist();
   } catch (error) {
     if (error?.code === 'PROCESS_EXIT_UNCONFIRMED') requireReload();
-    recordInference(targetState, error?.inference || { model: { requested: call.modelConfig.model || configuredModel }, requestedEffort:call.modelConfig.effort, usage: null, status: call.cancelled ? 'cancelled' : 'failed' }, token.original);
+    recordInference(targetState, {model:{requested:call.modelConfig.model || configuredModel},requestedEffort:call.modelConfig.effort,usage:null,...error?.inference,status:call.cancelled || error?.inference?.cancelled ? 'cancelled' : 'failed'}, token.original);
     if (state === targetState && targetState.pending?.id === token.id) { cancelRequest(targetState); notice(error?.message || '增强未完成，请稍后重试。', true); }
   } finally { if (activeCall === call) { activeCall = null; requestBusy = false; automatic.busy(false); } persistState(targetState); render(); }
 }
@@ -398,7 +398,7 @@ async function cancelActive({ quiet = false } = {}) {
   call.cancelled = true; cancelRequest(call.targetState); render();
   try {
     const result = await bridge.cancel({ contextHandle: call.contextHandle, requestId: call.token.id });
-    if (result?.inference) recordInference(call.targetState, result.inference, call.token.original);
+    if (result?.inference) recordInference(call.targetState, {...result.inference,status:'cancelled'}, call.token.original);
     if (!quiet && state === call.targetState) notice('已取消本次等待；后台已收到停止请求。未返回的用量不按零计算。');
   } catch (error) {
     if (!quiet && state === call.targetState) notice(`候选结果已作废，但停止后台请求未确认：${error.message}`, true);
@@ -565,7 +565,7 @@ async function connect({manual=false} = {}) {
   for (const item of scopes.values()) setModelConfig(item, selected);
   preferences = {...preferences,...selected};
   elements.modelSelect.replaceChildren();
-  for (const model of modelOptions) { const option = document.createElement('option'); option.value = model.id; option.textContent = `${model.label}${model.availability === 'configured' ? t('（配置，待验证）') : ''}`; elements.modelSelect.append(option); }
+  for (const model of modelOptions) { const option = document.createElement('option'); option.value = model.id; option.textContent = `${modelDisplayName(model.id,modelOptions)}${model.availability === 'configured' ? t('（仅配置）') : ''}`; elements.modelSelect.append(option); }
   if (!modelOptions.length) { const option = document.createElement('option'); option.value=''; option.textContent=t('未取得可选模型'); elements.modelSelect.append(option); }
   setUiText(elements.modelCatalogNote, `${unavailablePreference ? '之前保存的模型配置不在当前可选范围内，已显示默认配置；请确认后再生成。' : ''}${status.modelCatalogNote || '模型可选列表不代表本次调用已获服务确认。'}`, {diagnostic:true});
   setUiText(elements.modelText, `${status.backend === 'openai' ? 'API' : '本机 Codex CLI'} · 仅记录增强调用，不包括主聊天和后续正式任务。`);

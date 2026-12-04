@@ -60,10 +60,10 @@ test('interface language does not enter drafts or generation payload and require
   } finally {globalThis.fetch=prior;}
 });
 test('English usage preserves actual model evidence, historical labels, unknown tokens and subset meanings',()=>{
-  assert.equal(modelEvidence({confirmed:'fixture-actual'},'en'),'fixture-actual (service confirmed)');
+  assert.equal(modelEvidence({confirmed:'fixture-actual'},'en'),'Service returned: fixture-actual');
   const inference={model:{runtime:'fixture-runtime'},usage:{totalTokens:120,inputTokens:100,outputTokens:20,cachedInputTokens:40,reasoningOutputTokens:null},elapsedMs:900,previousQuestion:true};
   const view=usagePresentation(inference,'configured-model','en');
-  assert.match(view.summary,/fixture-runtime \(runtime\)/);assert.match(view.summary,/Earlier question/);
+  assert.match(view.summary,/CLI reported: fixture-runtime/);assert.match(view.summary,/Earlier question/);
   assert.match(view.rows.find(row=>row[0]==='Call')[1],/different original/);
   assert.equal(view.rows.find(row=>row[0]==='Cached input (included in input)')[1],'40');
   assert.equal(view.rows.find(row=>row[0]==='Reasoning output (included in output)')[1],'Not reported');

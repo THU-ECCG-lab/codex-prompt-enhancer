@@ -37,62 +37,82 @@ function diagnosticRows(inference,language) {
 }
 
 const number = value => Number.isFinite(value) && value >= 0 ? value.toLocaleString('en-US') : '未返回';
-export function modelEvidence(model = {}, language = 'zh-CN') {
-  if (language === 'en') {
-    if (model.confirmed) return `${model.confirmed} (service confirmed)`;
-    if (model.runtime) return `${model.runtime} (runtime)`;
-    if (model.requested) return `${model.requested} (configured, unconfirmed)`;
-    return 'Model unconfirmed';
-  }
-  if (model.confirmed) return `${model.confirmed}（服务确认）`;
-  if (model.runtime) return `${model.runtime}（运行时）`;
-  if (model.requested) return `${model.requested}（配置，未确认）`;
-  return '模型未确认';
+// Display labels never replace the exact request or response model identifiers.
+export function modelDisplayName(id = '', options = []) {
+  if (!id) return '';
+  const label = options.find(option => option.id === id)?.label;
+  if (typeof label === 'string' && label && label !== id) return label;
+  return id === 'gpt-6.2-sol' ? 'GPT-6.2 Sol' : id;
 }
-export function usagePresentation(inference, configuredModel = '', language = 'zh-CN') {
-  if (language === 'en') return englishUsage(inference,configuredModel);
-  if (!inference) return { summary: `${modelEvidence({ requested: configuredModel })} · 尚未调用`, rows: [] };
+function modelIdentity(id, options, missing) {
+  if (!id) return missing;
+  const label = modelDisplayName(id, options);
+  return label === id ? id : label + ' (' + id + ')';
+}
+export function modelEvidence(model = {}, language = 'zh-CN', options = []) {
+  const en = language === 'en';
+  if (model.confirmed) return (en ? 'Service returned: ' : '服务返回：') + modelDisplayName(model.confirmed, options);
+  if (model.runtime) return (en ? 'CLI reported: ' : 'CLI 报告：') + modelDisplayName(model.runtime, options);
+  if (model.requested) return (en ? 'Requested: ' : '请求模型：') + modelDisplayName(model.requested, options);
+  return en ? 'Model not reported' : '模型信息未返回';
+}
+function modelRows(inference, selectedModel, language, options) {
+  const en = language === 'en', model = inference?.model || {};
+  const rows = [[en ? 'Next request model' : '下次请求模型', modelIdentity(selectedModel, options, en ? 'Not selected' : '未选择')]];
+  if (!inference) return rows;
+  rows.push(
+    [en ? 'Recorded request model' : '本条记录请求模型', modelIdentity(model.requested, options, en ? 'Not recorded' : '未记录')],
+    [en ? 'CLI reported model' : 'CLI 报告模型', modelIdentity(model.runtime, options, en ? 'Not reported' : '未返回')],
+    [en ? 'Service returned model' : '服务返回模型', modelIdentity(model.confirmed, options, en ? 'Not reported; actual model unconfirmed' : '未返回；实际模型尚未确认')],
+  );
+  return rows;
+}
+export function usagePresentation(inference, configuredModel = '', language = 'zh-CN', modelOptions = []) {
+  if (language === 'en') return englishUsage(inference,configuredModel,modelOptions);
+  if (!inference) return { summary: `待调用：${modelDisplayName(configuredModel,modelOptions) || '未选择模型'} · 尚未调用`, rows: modelRows(null,configuredModel,language,modelOptions) };
   const usage = inference.usage;
   const cached = inference.cacheStatus === 'hit';
   const shared = inference.cacheStatus === 'shared';
   const restored = inference.restoredRecord === true;
   const previous = inference.previousQuestion === true;
-  const model = modelEvidence(inference.model);
+  const previousSettings = inference.previousSettings === true || Boolean(configuredModel && inference.model?.requested && configuredModel !== inference.model.requested);
+  const model = modelEvidence(inference.model,language,modelOptions);
   const duration = Number.isFinite(inference.elapsedMs) ? `${(inference.elapsedMs / 1000).toFixed(1)} 秒` : '耗时未返回';
   const tokens = usage && Number.isFinite(usage.totalTokens) ? `${number(usage.totalTokens)} token` : '用量未返回';
-  const prefix = restored ? `上次记录 · ${tokens}` : previous ? `上次增强 · ${tokens}` : cached ? '已复用 · 新增调用 0' : shared ? '共享结果 · 新增调用 0' : `本次 ${tokens}`;
+  const prefix = restored ? `上次记录 · ${tokens}` : previous ? `上次增强 · ${tokens}` : previousSettings ? `上次配置 · ${tokens}` : cached ? '已复用 · 新增调用 0' : shared ? '共享请求 · 新增调用 0' : `本次 ${tokens}`;
   const rows = [
-    ['模型', model],
-    ['调用', restored ? '从本聊天的本地记录恢复，本次没有调用模型' : previous ? '其他原文的增强记录，不是当前新问题的用量' : cached ? '本地候选复用，没有新增模型调用' : shared ? '共用正在进行的生成，没有重复发起' : '独立增强模型调用'],
-    [restored || previous || cached || shared ? '原始生成用量' : '本次总量', tokens],
+    ...modelRows(inference,configuredModel,language,modelOptions),
+    ['调用', restored ? '从本聊天的本地记录恢复，本次没有调用模型' : previous ? '其他原文的增强记录，不是当前新问题的用量' : previousSettings ? '之前配置的增强记录，不是下次请求的用量' : cached ? '本地候选复用，没有新增模型调用' : shared ? '共享同一次增强请求，没有重复发起' : inference.newModelCalls === 0 ? '本请求未新增独立生成；用量以返回记录为准' : '独立增强请求'],
+    [restored || previous || previousSettings || cached || shared ? '原始生成用量' : '本次总量', tokens],
     ['输入', number(usage?.inputTokens)], ['输出', number(usage?.outputTokens)],
     ['缓存输入（包含在输入内）', number(usage?.cachedInputTokens)],
     ['推理输出（包含在输出内）', number(usage?.reasoningOutputTokens)],
-    [restored || cached || shared ? '原始生成耗时' : '耗时', duration],
+    [restored || previous || previousSettings || cached || shared ? '原始生成耗时' : '耗时', duration],
   ];
   if (inference.status) rows.push(['状态', ({ cancelled: '已取消', failed: '未完成', completed: '已完成' })[inference.status] || inference.status]);
   rows.push(...diagnosticRows(inference,language));
-  return { summary: `${model} · ${prefix}${cached || shared ? '' : ` · ${duration}`}`, rows };
+  return { summary: `${model} · ${inference.status === 'failed' ? '未完成 · ' : inference.status === 'cancelled' ? '已取消 · ' : ''}${prefix}${cached || shared ? '' : ` · ${duration}`}`, rows };
 }
 
-function englishUsage(inference,configuredModel) {
-  if (!inference) return {summary:modelEvidence({requested:configuredModel},'en')+' · No calls yet',rows:[]};
+function englishUsage(inference,configuredModel,modelOptions) {
+  if (!inference) return {summary:'Next request: '+(modelDisplayName(configuredModel,modelOptions)||'No model selected')+' · No calls yet',rows:modelRows(null,configuredModel,'en',modelOptions)};
   const count=value=>Number.isFinite(value)&&value>=0?value.toLocaleString('en-US'):'Not reported';
   const usage=inference.usage,cached=inference.cacheStatus==='hit',shared=inference.cacheStatus==='shared',restored=inference.restoredRecord===true,previous=inference.previousQuestion===true;
-  const model=modelEvidence(inference.model,'en');
+  const previousSettings=inference.previousSettings===true || Boolean(configuredModel && inference.model?.requested && configuredModel!==inference.model.requested);
+  const model=modelEvidence(inference.model,'en',modelOptions);
   const duration=Number.isFinite(inference.elapsedMs)?(inference.elapsedMs/1000).toFixed(1)+' s':'Time not reported';
   const tokens=usage&&Number.isFinite(usage.totalTokens)?count(usage.totalTokens)+' tokens':'Usage not reported';
-  const prefix=restored?'Saved record · '+tokens:previous?'Earlier question · '+tokens:cached?'Reused · 0 new calls':shared?'Shared result · 0 new calls':'This call: '+tokens;
+  const prefix=restored?'Saved record · '+tokens:previous?'Earlier question · '+tokens:previousSettings?'Previous settings · '+tokens:cached?'Reused · 0 new calls':shared?'Shared request · 0 new calls':'This call: '+tokens;
   const rows=[
-    ['Model',model],
-    ['Call',restored?'Restored from this chat’s local record; no model called now':previous?'Usage from a different original, not the current question':cached?'Local draft reused; no new model call':shared?'Shared an in-flight generation; no duplicate call':'Separate rewrite model call'],
-    [restored||previous||cached||shared?'Original generation usage':'Total this call',tokens],
+    ...modelRows(inference,configuredModel,'en',modelOptions),
+    ['Call',restored?'Restored from this chat’s local record; no model called now':previous?'Usage from a different original, not the current question':previousSettings?'Usage from earlier settings, not the next request':cached?'Local draft reused; no new model call':shared?'Shared the same rewrite request; no duplicate call':inference.newModelCalls === 0 ? 'No separate generation started for this request; see reported usage' : 'Separate rewrite request'],
+    [restored||previous||previousSettings||cached||shared?'Original generation usage':'Total this call',tokens],
     ['Input',count(usage?.inputTokens)],['Output',count(usage?.outputTokens)],['Cached input (included in input)',count(usage?.cachedInputTokens)],['Reasoning output (included in output)',count(usage?.reasoningOutputTokens)],
-    [restored||cached||shared?'Original generation time':'Time',duration],
+    [restored||previous||previousSettings||cached||shared?'Original generation time':'Time',duration],
   ];
   if(inference.status)rows.push(['Status',({cancelled:'Cancelled',failed:'Incomplete',completed:'Completed'})[inference.status]||inference.status]);
   rows.push(...diagnosticRows(inference,'en'));
-  return {summary:model+' · '+prefix+(cached||shared?'':' · '+duration),rows};
+  return {summary:model+' · '+(inference.status==='failed'?'Incomplete · ':inference.status==='cancelled'?'Cancelled · ':'')+prefix+(cached||shared?'':' · '+duration),rows};
 }
 
 // A small scheduler keeps only the newest edit while a generation is running.

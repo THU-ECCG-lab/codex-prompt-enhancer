@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { usagePresentation, modelEvidence, createAutoScheduler, safeDiagnosticRecord } from '../src/ui/usage.mjs';
+import { usagePresentation, modelEvidence, modelDisplayName, createAutoScheduler, safeDiagnosticRecord } from '../src/ui/usage.mjs';
 
 test('model labels distinguish configuration, runtime and service evidence', () => {
-  assert.match(modelEvidence({ requested: 'configured' }), /配置，未确认/);
-  assert.equal(modelEvidence({ requested: 'configured', runtime: 'runtime' }), 'runtime（运行时）');
-  assert.equal(modelEvidence({ requested: 'configured', runtime: 'runtime', confirmed: 'service' }), 'service（服务确认）');
-  assert.equal(modelEvidence({}), '模型未确认');
+  assert.equal(modelEvidence({ requested: 'configured' }), '请求模型：configured');
+  assert.equal(modelEvidence({ requested: 'configured', runtime: 'runtime' }), 'CLI 报告：runtime');
+  assert.equal(modelEvidence({ requested: 'configured', runtime: 'runtime', confirmed: 'service' }), '服务返回：service');
+  assert.equal(modelEvidence({}), '模型信息未返回');
 });
 test('token breakdown does not count cached input or reasoning twice', () => {
   const result = usagePresentation({ model: { runtime: 'sol' }, usage: { inputTokens: 1000, outputTokens: 200, totalTokens: 1200, cachedInputTokens: 500, reasoningOutputTokens: 50 }, elapsedMs: 2400, cacheStatus: 'miss' });
@@ -93,4 +93,66 @@ test('actual state recording exposes safe live diagnostics without persisting di
   assert.doesNotMatch(saved,/diagnostic\":|sensitive|CODEX_TIMEOUT/);
   const restored=hydrateState(saved,'diagnostic-state');
   assert.equal(restored.input,'Exact original');assert.equal(safeDiagnosticRecord(restored.lastInference),null);
+});
+
+
+test('friendly model names retain exact IDs and never relabel unknown models',()=>{
+  assert.equal(modelDisplayName('gpt-6.2-sol'),'GPT-6.2 Sol');
+  assert.equal(modelDisplayName('custom-model'),'custom-model');
+  const options=[{id:'model-a',label:'Directory label'}];
+  const view=usagePresentation(null,'model-a','en',options);
+  assert.match(view.summary,/Next request: Directory label.*No calls yet/);
+  assert.deepEqual(view.rows,[['Next request model','Directory label (model-a)']]);
+  assert.doesNotMatch(view.summary,/unconfirmed|failed|Service returned/);
+});
+
+test('request, CLI report and service response remain independent of the next selection',()=>{
+  const record={model:{requested:'request-a',runtime:'runtime-b',confirmed:'service-c'},usage:{totalTokens:12},status:'completed'};
+  for(const lang of ['zh-CN','en']){
+    const view=usagePresentation(record,'next-d',lang);
+    assert.match(view.summary,/service-c/);
+    assert.doesNotMatch(view.summary,/next-d/);
+    assert.deepEqual(view.rows.slice(0,4).map(row=>row[1]),['next-d','request-a','runtime-b','service-c']);
+  }
+});
+
+test('successful token usage does not manufacture a service model confirmation',()=>{
+  const record={model:{requested:'gpt-6.2-sol'},status:'completed',usage:{totalTokens:123}};
+  const view=usagePresentation(record,'gpt-6.2-sol');
+  assert.match(view.summary,/请求模型：GPT-6.2 Sol/);
+  assert.match(view.summary,/123 token/);
+  assert.equal(view.rows.find(row=>row[0]==='服务返回模型')[1],'未返回；实际模型尚未确认');
+  assert.equal(view.rows.find(row=>row[0]==='状态')[1],'已完成');
+  assert.equal(record.model.confirmed,undefined);
+});
+
+test('historical model evidence survives cache reuse and restored records',()=>{
+  const record={model:{requested:'old-request',confirmed:'old-service'},usage:{totalTokens:10}};
+  for(const extra of [{cacheStatus:'hit'},{cacheStatus:'shared'},{restoredRecord:true},{previousQuestion:true}]){
+    const view=usagePresentation({...record,...extra},'new-selection','en');
+    assert.match(view.summary,/Service returned: old-service/);
+    assert.equal(view.rows.find(row=>row[0]==='Recorded request model')[1],'old-request');
+    assert.equal(view.rows.find(row=>row[0]==='Next request model')[1],'new-selection');
+  }
+});
+
+test('failed and cancelled requests show outcome separately from model evidence',()=>{
+  const failure=usagePresentation({model:{requested:'a',confirmed:'reported'},status:'failed',usage:{totalTokens:12}},'a');
+  assert.match(failure.summary,/服务返回：reported.*未完成/);
+  const cancelled=usagePresentation({model:{requested:'a'},status:'cancelled',newModelCalls:0,usage:null},'a','en');
+  assert.match(cancelled.summary,/Cancelled/);
+  assert.match(cancelled.rows.find(row=>row[0]==='Call')[1],/No separate generation/);
+  assert.equal(cancelled.rows.find(row=>row[0]==='Total this call')[1],'Usage not reported');
+});
+
+
+test('changed model or effort labels old usage and time as historical',()=>{
+  const record={model:{requested:'old'},usage:{totalTokens:10},elapsedMs:500};
+  for(const extra of [{next:'new'},{next:'old',previousSettings:true}]){
+    const view=usagePresentation({...record,...extra},extra.next,'en');
+    assert.match(view.summary,/Previous settings/);
+    assert.doesNotMatch(view.summary,/This call:/);
+    assert.equal(view.rows.find(row=>row[0]==='Original generation usage')[1],'10 tokens');
+    assert.equal(view.rows.find(row=>row[0]==='Original generation time')[1],'0.5 s');
+  }
 });
