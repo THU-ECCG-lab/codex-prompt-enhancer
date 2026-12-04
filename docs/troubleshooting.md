@@ -2,7 +2,7 @@
 
 [English README](../README.md) · [中文说明](../README.zh-CN.md)
 
-The diagnostic command is part of the **unpublished repair candidate**. It is not present in the public v1.0.0 package. Running the extracted candidate's diagnostic does not install or replace a plugin. A local diagnostic is evidence about the machine and terminal where it ran; it does not establish what happened on another machine or inside an already-running desktop app.
+The diagnostic command is included in the **v1.0.1-rc.3 pre-release candidate**. It is not present in the public v1.0.0 package. Running the extracted candidate's diagnostic does not install or replace a plugin. A local diagnostic is evidence about the machine and terminal where it ran; it does not establish what happened on another machine or inside an already-running desktop app.
 
 ## 1. Desktop startup: `Connection for host ID local not found`
 

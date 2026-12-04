@@ -6,13 +6,13 @@
 
 Codex Prompt Enhancer 为支持相关能力的 Codex 桌面客户端提供持续显示的应用内面板。你可以在主聊天继续工作，同时在面板中整理下一条问题：输入原文、生成和编辑增强稿、恢复或撤销，最后采用为草稿，**仍由你手动发送**。
 
-**最新已发布正式版仍为 v1.0.0；当前工作副本为 v1.0.1-rc.3 本地候选版，尚未发布。**候选版修复 Codex 启动入口识别，增加安装预检，并区分 CLI/模型失败与面板通信超时；不宣称已修复桌面主进程首次启动异常。修复版将在独立真实桌面环境验收后再发布，目前尚未完成该验收。Windows 仍是首发支持目标，自动化测试和模拟宿主浏览器测试不能代替真实桌面安装证据。本项目独立维护，不是 OpenAI 或腾讯的官方插件。
+**正式 Latest 仍为 v1.0.0；[v1.0.1-rc.3](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.1-rc.3) 为自愿测试的 GitHub Pre-release。**RC 改善 Windows Codex 启动入口、安装预检、失败诊断及模型标签；独立真实桌面验收尚未完成，正式 v1.0.1 仍暂缓发布，也不宣称修复桌面首次启动异常。Windows 是首发支持目标。本项目独立维护，不是 OpenAI 或腾讯的官方插件。
 
 <img src="docs/images/panel-zh.png" width="420" alt="中文提问增强面板，使用合成示例展示原文与手动采用操作">
 
 *截图使用真实面板界面与合成内容，仅展示交互，不代表模型质量测评。*
 
-## 安装与候选版状态
+## 安装与预发布测试
 
 需要：
 
@@ -22,7 +22,7 @@ Codex Prompt Enhancer 为支持相关能力的 Codex 桌面客户端提供持续
 
 ### 已发布的 v1.0.0
 
-最新正式版仍为 v1.0.0。该版本存在 Windows 下通过 npm 安装 Codex 时的启动入口兼容问题；本地候选版已针对它修复，但尚未通过真实桌面验收。不要把仓库默认分支当作已经验证的新修复版。若要明确选择现有正式版，命令为：
+最新正式版仍为 v1.0.0。该版本存在 Windows 下通过 npm 安装 Codex 时的启动入口兼容问题；RC 已针对它修复，但尚未通过真实桌面验收。不要把仓库默认分支当作已经验证的新修复版。若要明确选择现有正式版，命令为：
 
 ```powershell
 codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.0
@@ -50,21 +50,15 @@ codex plugin add research-prompt-preview@codex-prompt-enhancer
 
 ### 升级已有安装
 
-升级一般无需先卸载插件。切换 Git 固定标签、ZIP 路径或私有来源前，请先阅读[升级指南](docs/upgrading.md#简体中文)，核对备份、来源冲突和草稿迁移边界。**最新公开 Release 仍为 v1.0.0，修复候选尚未发布。**
+升级一般无需先卸载插件。切换 Git 固定标签、ZIP 路径或私有来源前，请先阅读[升级指南](docs/upgrading.md#简体中文)，核对备份、来源冲突和草稿迁移边界。**正式 Latest 仍为 v1.0.0，rc.3 是需要主动选择的预发布测试版。**
 
 **从旧私有／本地 marketplace 迁移：**先复制保存重要原文、增强稿和固定约束，再停用旧来源的插件并启用公开版，不要同时启用两份。来源变更可能改变宿主的存储范围，不能保证自动迁移旧草稿。已打开的旧面板也不会自动替换为新版本，升级后需要重新加载。
 
-### 本地 v1.0.1-rc.3 候选包
+### 测试 v1.0.1-rc.3
 
-候选包尚未作为 GitHub Release 发布，预构建候选 ZIP 不需要执行 `npm install`。在候选包解压根目录，或已生成当前 `plugin` 预构建目录的源码副本中，先执行：
+请按[双语 RC 测试指南](docs/testing-rc3.md#简体中文)完成下载校验、环境准备、首次安装／v1.0.0 升级／ZIP 路径处理及回退。命名的预构建 ZIP 不需要 npm install；更换来源前必须先确认实际 Release／标签，并保存重要内容。
 
-```powershell
-node scripts/install.mjs --check
-```
-
-需要机器可读结果时加上 `--json`。这一步检查运行环境、包文件清单和安装来源冲突，不注册 marketplace、不安装插件，也不调用模型。检查通过**不代表**已经登录、模型可用、桌面兼容或桌面存储已隔离。详见[安装预检说明](docs/compatibility.md#installation-preflight)。
-
-只有所有预检通过、且**已经具备独立真实桌面环境**后，才在该环境中执行 `node scripts/install.mjs`，重启测试宿主并完成[桌面验收清单](docs/desktop-acceptance.md)。不要为本次测试在日常 v0.7.1 环境中安装、重启或重载面板。没有独立环境时保留候选包，暂缓安装和发布。仅在终端设置 `CODEX_HOME`，不能证明正在运行的桌面应用已经隔离。
+在独立真实桌面环境完成[验收清单](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/desktop-acceptance.md)。预发布可下载不代表验收通过。公开安装器不能给私有 v0.7.1 来源原位升级，不要通过替换或重载日常私有面板来冒充隔离；只在终端修改 CODEX_HOME 也不隔离已经运行的桌面。
 
 ## 使用
 
@@ -80,7 +74,7 @@ node scripts/install.mjs --check
 
 ## 启动报错或增强失败
 
-详见[故障排查](docs/troubleshooting.md)。在候选源码或解压目录执行 `node scripts/diagnose.mjs --json`，可获得有时间与输出上限的脱敏环境报告；不安装候选版、不调用模型，也不代表已经运行的桌面进程环境。候选面板增强失败后，可展开模型/用量详情并点击“复制脱敏诊断”，其中不含原问题或原始服务日志。
+详见[故障排查](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/troubleshooting.md)。在候选源码或解压目录执行 `node scripts/diagnose.mjs --json`，可获得有时间与输出上限的脱敏环境报告；不安装候选版、不调用模型，也不代表已经运行的桌面进程环境。候选面板增强失败后，可展开模型/用量详情并点击“复制脱敏诊断”，其中不含原问题或原始服务日志。
 
 增强通过本机另起的 Codex CLI 进程调用模型，使用该 CLI 环境的认证和环境变量。它显式选择增强模型，并通过 `--ignore-user-config` 隔离用户配置；不会自动复制当前主聊天的模型或所有桌面网络设置。主聊天代理恢复后，独立 CLI 的连接仍需核对。
 
@@ -133,7 +127,7 @@ npm run build
 npm test
 ```
 
-默认测试使用离线测试数据和模拟服务，不调用真实模型、不消耗模型 token。安装依赖需要访问包注册表。本候选版的[本地 Windows 验证结果](docs/compatibility.md#candidate-validation)包括自动测试、包冒烟检查和模拟宿主浏览器测试；这次未重新运行 GitHub CI。另行执行的[真实桌面验收](docs/desktop-acceptance.md)使用已登录的真实模型服务，其中生成步骤可能消耗 token。开发与贡献要求见[CONTRIBUTING.md](CONTRIBUTING.md)。
+默认测试使用离线测试数据和模拟服务，不调用真实模型、不消耗模型 token。安装依赖需要访问包注册表。本候选版的[本地 Windows 验证结果](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/compatibility.md#candidate-validation)包括自动测试、包冒烟检查和模拟宿主浏览器测试；GitHub CI 状态请核对[对应发布提交的 Actions 记录](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/actions)，本地结果不能代替该记录。另行执行的[真实桌面验收](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/desktop-acceptance.md)使用已登录的真实模型服务，其中生成步骤可能消耗 token。开发与贡献要求见[CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 灵感与许可证
 

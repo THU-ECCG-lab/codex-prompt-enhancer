@@ -4,7 +4,7 @@
 
 ## Supported environment
 
-The desktop support target is **Windows with a compatible Codex desktop host**. The latest published release is v1.0.0; this checkout is the unpublished local **v1.0.1-rc.3 candidate**. The candidate addresses Windows npm launcher handling and adds installation preflight. Its publication is on hold pending acceptance in an independent real desktop environment. Offline automated tests, packaged-server checks and a synthetic-host browser harness do not establish real desktop installation or operation. The persistent right-side workflow was previously used in the private v0.7.1 Windows version.
+The desktop support target is **Windows with a compatible Codex desktop host**. The latest stable release is v1.0.0; this checkout is the **v1.0.1-rc.3 pre-release candidate** distributed for independent testing. The candidate addresses Windows npm launcher handling and adds installation preflight. Stable v1.0.1 remains on hold pending acceptance in an independent real desktop environment. Offline automated tests, packaged-server checks and a synthetic-host browser harness do not establish real desktop installation or operation. The persistent right-side workflow was previously used in the private v0.7.1 Windows version.
 
 Required components:
 
@@ -148,7 +148,7 @@ Internal source layout, test fixtures and build artifacts are not a separate sta
 
 ## 中文要点
 
-- 最新正式版仍为 v1.0.0；当前 v1.0.1-rc.3 是未发布的本地候选版，保留 Windows npm 启动与安装预检修复，并补充失败分类、面板通信取消和脱敏诊断。首次启动宿主异常未宣称修复，朋友的具体超时原因仍待其本机诊断。首发支持目标仍是兼容的 Windows Codex 桌面环境；真实独立桌面验收未完成，正式发布暂缓。旧私有 v0.7.1 右侧使用方式保留，不承诺其他平台或宿主可用。
+- 最新正式版仍为 v1.0.0；当前 v1.0.1-rc.3 是供独立测试的 GitHub 预发布候选版，保留 Windows npm 启动与安装预检修复，并补充失败分类、面板通信取消和脱敏诊断。首次启动宿主异常未宣称修复，朋友的具体超时原因仍待其本机诊断。首发支持目标仍是兼容的 Windows Codex 桌面环境；真实独立桌面验收未完成，正式发布暂缓。旧私有 v0.7.1 右侧使用方式保留，不承诺其他平台或宿主可用。
 - 本地 Windows 已完成构建、离线包冒烟检查、10 项模拟宿主浏览器检查；`node --test` 共 196 项，194 通过、2 项 POSIX 专用跳过、0 失败。实际模型调用和聊天读写均为 0，这次未重跑 GitHub CI，不等于真实桌面验收。
 - 候选包先运行 `node scripts/install.mjs --check`，需要 JSON 可加 `--json`；预构建 ZIP 不需 `npm install`。预检不安装、不注册、不调用模型；返回成功不代表已登录或通过真实桌面验收。安装本身不要求模型登录，生成增强稿才需要。没有独立环境时不动现有插件与草稿。
 - 仅设置 `CODEX_HOME` 或使用配置 profile 不足以证明桌面存储隔离。真实官方 npm Codex 0.173.0 在 PATH 无原生 Codex、无手工入口覆盖时已通过启动与所需 CLI 参数检查；这不是模型调用或桌面验收。

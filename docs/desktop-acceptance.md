@@ -2,9 +2,9 @@
 
 [English README](../README.md) · [中文说明](../README.zh-CN.md) · [Compatibility](compatibility.md)
 
-**Status: not completed for v1.0.1-rc.2.** This is a procedure, not a test report. The candidate is local and unpublished; v1.0.0 remains the latest published release. Publication of the fix is on hold.
+**Status: not completed for v1.0.1-rc.3.** This is a procedure, not a test report. rc.3 is an opt-in GitHub Pre-release for independent desktop testing; stable Latest remains v1.0.0. Stable v1.0.1 stays on hold until required acceptance passes. Follow the [RC installation guide](testing-rc3.md#english) first; Pre-release publication does not mean this checklist has passed.
 
-**当前状态：v1.0.1-rc.2 尚未完成真实桌面验收。** 本文是操作清单，不代表已经通过。候选包仅保存在本地，修复版暂缓发布。
+**当前状态：v1.0.1-rc.3 尚未完成真实桌面验收。**本文是操作清单，不代表已经通过。rc.3 作为 GitHub Pre-release 供独立桌面测试；正式 Latest 仍为 v1.0.0，正式 v1.0.1 继续等待必要验收通过。先按[RC 安装指南](testing-rc3.md#简体中文)选择适合的安装／升级路径。
 
 Use only synthetic text and an independent real desktop environment. Keep the existing working plugin, open panel, original text, rewrites and main-chat draft untouched. A new chat, renamed plugin, separate CLI process, terminal-only `CODEX_HOME` setting or configuration profile does not by itself establish desktop-storage isolation.
 
@@ -24,7 +24,7 @@ If that independence cannot be established, stop before installation and record 
 
 ## 2. Preflight, install and identify / 预检、安装与版本核对
 
-From the candidate package root:
+For a fresh ZIP installation, run this from the verified package root. An existing Git source or a different ZIP path can intentionally cause a source-conflict failure; follow the appropriate route in the [RC guide](testing-rc3.md#english) before changing any registration:
 
 ```powershell
 node scripts/install.mjs --check --json
@@ -32,9 +32,9 @@ node scripts/install.mjs --check --json
 
 - [ ] Read the report and resolve blockers in the test environment. Exit code 0 is not proof of login, model access or desktop compatibility.
 - [ ] Keep the report privately; redact account identifiers and local paths before sharing. A preflight report can contain environment details.
-- [ ] Only after preflight passes, run `node scripts/install.mjs` in that independent environment, restart the test desktop and open a fresh test chat.
+- [ ] Complete the applicable ZIP or Git route in the RC guide in that independent environment; do not run the ZIP installer over an existing Git registration. After successful installation, quit the test desktop normally, wait for it to finish exiting, then reopen and create a synthetic test chat.
 - [ ] Ask **“Open the prompt enhancer panel” / “打开提问增强面板”**.
-- [ ] Confirm that the installed plugin and the panel's version evidence correspond to **1.0.1-rc.2**. If the host does not expose one of these, record the missing evidence; do not infer the UI version from the ZIP name alone.
+- [ ] Confirm that the installed plugin and the panel's version evidence correspond to **1.0.1-rc.3**. If the host does not expose one of these, record the missing evidence; do not infer the UI version from the ZIP name alone.
 
 **Pass:** the candidate loads in the real desktop's in-app panel with its expected version, and the working environment remains untouched. No separate browser window or tab is required for the panel.
 
@@ -163,7 +163,7 @@ Record the test date, desktop and CLI versions, Node version, candidate version/
 
 **Publication gate:** resolve failed required checks and complete untested required checks in the independent real desktop before promoting this candidate to a stable fix. Record the final artifact identity and any further changes/retests. Do not mark the candidate accepted based solely on unit tests, preflight, mock screenshots or this unchecked checklist.
 
-**发布条件：**独立真实桌面的必要项目全部通过并留有证据后，才能把候选版提升为正式修复版。当前清单仍为未测状态；没有独立环境时继续暂缓发布。
+**发布条件：**独立真实桌面的必要项目全部通过并留有证据后，才能把候选版提升为正式修复版。当前清单仍为未测状态；没有独立环境时继续暂缓正式 v1.0.1；不把已提供的 RC 测试下载误记为验收通过。
 
 ## Memory observations / 内存观察
 

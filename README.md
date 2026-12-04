@@ -6,13 +6,13 @@
 
 Codex Prompt Enhancer is a plugin for supported Codex desktop clients. It provides a persistent in-app panel for turning your original question into an editable draft while you continue working in the main chat. It preserves your original text, offers restore and undo, and adds the result to a draft only when you choose. **You still send the message yourself.**
 
-**Latest published release: v1.0.0. This checkout: v1.0.1-rc.3, a local release candidate that has not been published.** The candidate fixes Codex launcher handling, adds installation preflight and separates CLI/model failures from panel communication timeouts. It does not claim to fix the desktop main-process startup exception. Publication of the fix is on hold until acceptance in an independent real desktop environment; that acceptance has not been completed. Windows remains the initial support target. Automated tests and a synthetic-host browser harness are not evidence of a real desktop installation. This is an independent project, not an official OpenAI or Tencent plugin.
+**Stable Latest: v1.0.0. Testing Pre-release: [v1.0.1-rc.3](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.1-rc.3).** RC addresses Windows Codex launcher handling, installation preflight, failure diagnostics and model labels. Independent real-desktop acceptance is not complete; stable v1.0.1 remains on hold, and RC does not claim to fix the desktop startup exception. Windows is the initial support target. This is an independent project, not an official OpenAI or Tencent plugin.
 
 <img src="docs/images/panel-en.png" width="420" alt="English prompt enhancer panel showing a synthetic example and manual draft controls">
 
 *The screenshots use synthetic content in the real panel UI. They are interface examples, not evidence of model quality.*
 
-## Installation and candidate status
+## Installation and pre-release testing
 
 You need:
 
@@ -22,7 +22,7 @@ You need:
 
 ### Published v1.0.0
 
-The latest published release remains v1.0.0. It has a known Windows launcher limitation with npm-installed Codex; the local candidate addresses this, but has not passed real desktop acceptance. Do not use the repository default branch as a shortcut to a verified fix. To select the existing published version explicitly:
+The stable Latest remains v1.0.0. It has a known Windows launcher limitation with npm-installed Codex; RC addresses this, but has not passed real desktop acceptance. Do not use the repository default branch as a shortcut to a verified fix. To select the existing published version explicitly:
 
 ```powershell
 codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.0
@@ -50,25 +50,19 @@ Then restart the desktop app as above. Node.js and Codex are separate prerequisi
 
 ### Upgrade an existing installation
 
-You normally do not need to uninstall the plugin first. Read the [upgrade guide](docs/upgrading.md#english) before changing a pinned Git tag, a ZIP path or a private source. It covers backups, source conflicts and unverified draft migration. **v1.0.0 remains the latest public Release; the repair candidate is not published.**
+You normally do not need to uninstall the plugin first. Read the [upgrade guide](docs/upgrading.md#english) before changing a pinned Git tag, a ZIP path or a private source. It covers backups, source conflicts and unverified draft migration. **Stable Latest remains v1.0.0; rc.3 is an opt-in Pre-release.**
 
 **Upgrading from a private/local marketplace:** copy important original text, rewrites and standing instructions first. Disable the old private-marketplace copy before enabling the public copy. Do not enable both copies together. A changed marketplace can change the host's storage scope, so automatic migration of previous drafts is not guaranteed. Existing open panels also need to be reloaded after an upgrade.
 
-### Local v1.0.1-rc.3 candidate
+### Test v1.0.1-rc.3
 
-The candidate is a local package, not a GitHub Release. The prebuilt candidate ZIP does not require `npm install`. From its extracted root or a checkout with a current prebuilt `plugin` directory, run this first:
+Use the [bilingual RC test guide](docs/testing-rc3.md#english) for downloads, SHA-256 verification, prerequisites, first installation, upgrades from v1.0.0, ZIP conflicts and rollback. The named prebuilt ZIP requires no npm install. Confirm the actual Release/tag and preserve your work before changing a source.
 
-```powershell
-node scripts/install.mjs --check
-```
-
-For machine-readable results, add `--json`. This checks the environment, package inventory and conflicting installations without registering a marketplace or installing a plugin. It does not run model inference. A successful check does **not** establish model access, a signed-in session, desktop compatibility or independent desktop storage. See [preflight details](docs/compatibility.md#installation-preflight).
-
-Only after all checks pass **and an independent real desktop environment has been established**, install there with `node scripts/install.mjs`, restart that test host and follow the [desktop acceptance checklist](docs/desktop-acceptance.md). Do not install into, restart or reload your working v0.7.1 environment for this test. With no independent environment, keep the candidate uninstalled and publication on hold. Setting `CODEX_HOME` for a terminal alone does not isolate the running desktop application.
+Test in an independent real desktop environment and record the [acceptance results](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/desktop-acceptance.md). Pre-release availability is not acceptance. The public installer cannot upgrade a private v0.7.1 marketplace in place; do not replace or reload a working private panel as an isolation shortcut. A terminal-only CODEX_HOME does not isolate a running desktop.
 
 ## Startup or enhancement failures
 
-See [Troubleshooting / 故障排查](docs/troubleshooting.md). From a candidate checkout or extracted package, run `node scripts/diagnose.mjs --json` for a bounded, redacted CLI/environment check. This does not install the candidate, run a model or prove the environment of an already-running desktop. In the candidate panel, expand model/usage details and choose **Copy safe diagnostics** after a failure. No original question or raw service log is copied.
+See [Troubleshooting / 故障排查](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/troubleshooting.md). From a candidate checkout or extracted package, run `node scripts/diagnose.mjs --json` for a bounded, redacted CLI/environment check. This does not install the candidate, run a model or prove the environment of an already-running desktop. In the candidate panel, expand model/usage details and choose **Copy safe diagnostics** after a failure. No original question or raw service log is copied.
 
 Enhancement runs a separate local Codex CLI process with its own explicit model selection and `--ignore-user-config`. It uses that CLI environment’s authentication and environment variables, not a copy of the active chat’s model or all desktop network settings. Do not assume that fixing desktop proxy settings fixes the child CLI.
 
@@ -131,7 +125,7 @@ npm run build
 npm test
 ```
 
-The default tests use offline fixtures and mocks; they do not invoke a real model or consume model tokens. Dependency installation needs registry access. The candidate's [local Windows validation results](docs/compatibility.md#candidate-validation) include automated tests, package smoke checks and a synthetic-host browser run; GitHub CI was not rerun for this candidate. The manual [desktop acceptance checklist](docs/desktop-acceptance.md) is separate and uses a real signed-in model service, so those generation steps can consume tokens. See [CONTRIBUTING.md](CONTRIBUTING.md) for development and review expectations.
+The default tests use offline fixtures and mocks; they do not invoke a real model or consume model tokens. Dependency installation needs registry access. The candidate's [local Windows validation results](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/compatibility.md#candidate-validation) include automated tests, package smoke checks and a synthetic-host browser run; Check the exact release commit in [GitHub Actions](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/actions) for CI status; local results do not establish that status. The manual [desktop acceptance checklist](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/desktop-acceptance.md) is separate and uses a real signed-in model service, so those generation steps can consume tokens. See [CONTRIBUTING.md](CONTRIBUTING.md) for development and review expectations.
 
 ## Inspiration and license
 
