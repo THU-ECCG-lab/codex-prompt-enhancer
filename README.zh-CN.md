@@ -39,6 +39,8 @@ codex plugin add research-prompt-preview@codex-prompt-enhancer
 
 ### 已发布的 Release ZIP
 
+本节说明 v1.0.0 的 ZIP 安装。测试 rc.3 请按[RC 安装指南](docs/testing-rc3.md#简体中文)完成预检与旧来源检查。
+
 在[版本下载页](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases)下载预构建插件 ZIP，对照发布的 SHA-256 校验文件核对后，解压到自选目录。将下面的占位文本替换为同时包含 `.agents` 和 `plugin` 的解压根目录绝对路径：
 
 ```powershell

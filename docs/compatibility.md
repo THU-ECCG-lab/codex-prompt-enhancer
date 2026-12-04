@@ -95,7 +95,7 @@ Observed candidate launcher validation used the actual official npm Codex **0.17
 
 A terminal `CODEX_HOME` override or `--profile` configuration layer is not evidence that the desktop app's browser storage or existing drafts are isolated. The installer inherits `CODEX_HOME`; it does not create an independent desktop environment. The plugin's context reader also inherits the server environment, so a test CLI home must correspond to the test desktop's actual chat storage for context synchronization to be meaningful.
 
-No independent desktop environment is currently available for this candidate. Installation into the working private-plugin environment and publication are therefore deferred. Follow the [desktop acceptance checklist](desktop-acceptance.md) only after establishing independence. A renamed plugin, new chat, mock host or separate CLI alone does not satisfy that condition.
+Independent real-desktop acceptance has not been completed. The rc.3 Pre-release is available for external testing; installation into the working private-plugin environment was not performed during publication, and stable v1.0.1 promotion remains deferred. Follow the [desktop acceptance checklist](desktop-acceptance.md) only after establishing independence. A renamed plugin, new chat, mock host or separate CLI alone does not satisfy that condition.
 
 ## Context and draft targeting
 

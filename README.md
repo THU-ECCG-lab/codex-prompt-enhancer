@@ -39,6 +39,8 @@ The technical plugin identifier remains `research-prompt-preview`; the public ma
 
 ### Published Release ZIP
 
+This section describes v1.0.0. To test rc.3, follow the [RC installation guide](docs/testing-rc3.md#english), including preflight and existing-source checks.
+
 Download the prebuilt plugin ZIP from [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases), check it against the published SHA-256 file, and extract it into a folder of your choice. Replace the placeholder below with the absolute path to the extracted root containing both `.agents` and `plugin`:
 
 ```powershell
