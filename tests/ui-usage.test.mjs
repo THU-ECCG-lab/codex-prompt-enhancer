@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { usagePresentation, modelEvidence, createAutoScheduler } from '../src/ui/usage.mjs';
+import { usagePresentation, modelEvidence, createAutoScheduler, safeDiagnosticRecord } from '../src/ui/usage.mjs';
 
 test('model labels distinguish configuration, runtime and service evidence', () => {
   assert.match(modelEvidence({ requested: 'configured' }), /配置，未确认/);
@@ -63,4 +63,34 @@ test('cancelling auto work prevents a queued request after a manual candidate ed
   const time = fakeTime(); let calls = 0;
   const scheduler = createAutoScheduler({ ...time, run: () => calls++ });
   scheduler.enable(true); scheduler.edit(); scheduler.cancel(); time.tick(10000); assert.equal(calls, 0);
+});
+
+
+test('diagnostics retain bounded facts and omit prompt, paths, tokens and arbitrary fields',()=>{
+  const inference={elapsedMs:90001,model:{requested:'private-model-name'},diagnostic:{code:'CODEX_TIMEOUT',phase:'turn-started',classification:'network',launcher:'npm',inputBytes:50,eventCount:2,retryObserved:true,timeoutMs:90000,configMode:'isolated-user-config',authSource:'inherited-codex-home',stderr:'secret stderr',original:'private prompt',proxyEnvironment:{httpsProxyPresent:true,proxyUrl:'http://user:password@private'}}};
+  const safe=safeDiagnosticRecord(inference);
+  assert.equal(safe.code,'CODEX_TIMEOUT');assert.equal(safe.retryObserved,true);
+  assert.deepEqual(safe.proxyEnvironment,{httpsProxyPresent:true});
+  assert.doesNotMatch(JSON.stringify(safe),/private|password|secret/);
+  for(const language of ['zh-CN','en']){
+    const view=usagePresentation(inference,'',language);
+    assert.ok(view.rows.some(row=>row[1]==='CODEX_TIMEOUT'));
+    assert.ok(view.rows.some(row=>row[1]===(language==='en'?'Network or reconnect':'网络或重连')));
+  }
+  const bad=safeDiagnosticRecord({diagnostic:{code:'private error',phase:'private phase',classification:'private class',eventCount:Infinity,inputBytes:-1}});
+  assert.deepEqual(bad,{schemaVersion:1});
+});
+
+
+test('actual state recording exposes safe live diagnostics without persisting diagnostic history',async()=>{
+  const {createState,recordInference,serializeState,hydrateState}=await import('../src/ui/state.mjs');
+  const state=createState({scopeKey:'diagnostic-state',initialPrompt:'Exact original'});
+  recordInference(state,{generationId:'g1',newModelCalls:1,elapsedMs:90,diagnostic:{code:'CODEX_TIMEOUT',phase:'turn-started',classification:'network',stderr:'sensitive'},usage:null});
+  assert.equal(safeDiagnosticRecord(state.lastInference).code,'CODEX_TIMEOUT');
+  assert.ok(usagePresentation(state.lastInference).rows.some(row=>row[1]==='CODEX_TIMEOUT'));
+  assert.doesNotMatch(JSON.stringify(state.usageLedger),/diagnostic|sensitive/);
+  const saved=serializeState(state);
+  assert.doesNotMatch(saved,/diagnostic\":|sensitive|CODEX_TIMEOUT/);
+  const restored=hydrateState(saved,'diagnostic-state');
+  assert.equal(restored.input,'Exact original');assert.equal(safeDiagnosticRecord(restored.lastInference),null);
 });

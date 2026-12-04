@@ -1,3 +1,4 @@
+import { safeDiagnosticRecord } from './usage.mjs';
 import { modelConfigKey } from './preferences.mjs';
 const MAX_HISTORY = 80;
 const HISTORY_CHAR_BUDGET = 500000;
@@ -141,7 +142,10 @@ export function applyResult(s, token, result) {
 // Generation metadata is not draft content: undo/restore must not roll it back or charge twice.
 export function recordInference(s, inference, original = s.input) {
   if (!inference || typeof inference !== 'object') return;
-  s.lastInference = {...storedInference(inference),restoredRecord:false};
+  const diagnostic = safeDiagnosticRecord(inference);
+  s.lastInference = {...storedInference(inference),restoredRecord:false,...(diagnostic?{diagnostic}:{})};
+  // The latest safe diagnostic lives only in memory; storedInference intentionally
+  // excludes it from persisted drafts, undo snapshots and the usage ledger.
   s.lastInferenceOriginal = typeof original === 'string' ? original : null;
   s.storageRevision += 1;
   const id = inference.generationId;

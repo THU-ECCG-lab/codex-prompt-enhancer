@@ -97,12 +97,42 @@ export function codexArgs({ model, effort, schemaFile, outputFile, instructionsF
   args.push('--output-schema', schemaFile, '--output-last-message', outputFile, '--json', '-');
   return args;
 }
-export function codexFailureMessage(errorText) {
-  if (/unsupported (?:value|parameter)|invalid (?:value|parameter)|not supported with|reasoning.*(?:supported|invalid)|invalid.*reasoning/i.test(errorText)) {
-    return '增强模型配置不受支持，请检查模型名称和推理强度；原文已保留。';
-  }
-  if (/auth|login|401|403/i.test(errorText)) return 'Codex 登录或模型权限不可用，请先登录后重试。';
-  return '模型调用未完成，请检查 Codex 登录和网络后重试。';
+export function classifyCodexFailure(errorText = '') {
+  if (/unexpected argument|unrecognized (?:option|argument)|unknown (?:option|flag)/i.test(errorText)) return 'cli-incompatible';
+  if (/proxy authentication|proxy.*(?:failed|error|refused|unreachable)|HTTP[^\n]*\b407\b/i.test(errorText)) return 'proxy';
+  if (/certificate|unknown issuer|invalid peer certificate|tls handshake|ssl (?:error|handshake)/i.test(errorText)) return 'tls';
+  if (/rate.?limit|too many requests|\b429\b|quota|usage limit|insufficient_quota/i.test(errorText)) return 'rate-limit';
+  if (/model[^\n]*(?:not found|does not exist|not available|do not have access|not supported)|unsupported model/i.test(errorText)) return 'model-unavailable';
+  if (/unsupported (?:value|parameter)|invalid (?:value|parameter)|not supported with|reasoning.*(?:supported|invalid)|invalid.*reasoning/i.test(errorText)) return 'model-config';
+  if (/authentication|unauthorized|forbidden|login|logged out|not logged in|\b401\b|\b403\b|expired[^\n]*token|invalid[^\n]*(?:api key|token)/i.test(errorText)) return 'authentication';
+  if (/reconnect|connection[^\n]*(?:reset|refused|closed|failed|timeout|timed out)|connect(?:ion)? error|error sending request|network|websocket|stream disconnected|dns|name resolution|os error (?:10060|10061|11001)/i.test(errorText)) return 'network';
+  return 'unknown';
+}
+const failureMessages = {
+  'cli-incompatible': '本机 Codex CLI 不支持增强所需参数，请检查 CLI 版本；原文已保留。',
+  'proxy': 'Codex 报告代理连接异常；请检查独立 CLI 进程可用的代理设置，原文已保留。',
+  'tls': 'Codex 报告 TLS 或证书连接异常；请检查代理及证书配置，原文已保留。',
+  'rate-limit': 'Codex 报告用量或请求频率限制；请检查当前账号额度，稍后再试。原文已保留。',
+  'model-unavailable': '所选增强模型不可用或当前账号无权使用；请检查面板中的模型选择，原文已保留。',
+  'model-config': '增强模型配置不受支持，请检查模型名称和推理强度；原文已保留。',
+  'authentication': 'Codex 登录或模型权限不可用，请先登录后重试。',
+  'network': 'Codex 报告网络连接或重连异常；主聊天与独立增强进程的连接设置可能不同，原文已保留。',
+  'unknown': '模型调用未完成，请检查 Codex 登录和网络后重试。'
+};
+export function codexFailureMessage(errorText) { return failureMessages[classifyCodexFailure(errorText)]; }
+function codexFailure(errorText, { timedOut = false, classification = classifyCodexFailure(errorText) } = {}) {
+  const code = timedOut ? 'CODEX_TIMEOUT' : 'CODEX_' + classification.replaceAll('-', '_').toUpperCase();
+  const message = timedOut
+    ? (classification === 'unknown' ? '增强超时，尚未获得完整结果；无法仅凭超时确定是网络、模型等待还是本机启动问题。'
+      : '增强超时；' + failureMessages[classification]) + '已请求停止；原文已保留，用量可能尚未返回。'
+    : failureMessages[classification];
+  return Object.assign(new Error(message), { code });
+}
+export function proxyEnvironmentPresence(env = process.env) {
+  // Presence only: never return proxy URLs, credentials or bypass destinations.
+  const present = name => Object.entries(env).some(([key, value]) => key.toLowerCase() === name && typeof value === 'string' && value.trim().length > 0);
+  return { httpsProxyPresent: present('https_proxy'), httpProxyPresent: present('http_proxy'),
+    allProxyPresent: present('all_proxy'), noProxyPresent: present('no_proxy') };
 }
 export async function codexGenerate(prompt, { binary, signal,
   model = process.env.PROMPT_CODEX_MODEL || 'gpt-6.2-sol', effort = process.env.PROMPT_CODEX_EFFORT || 'low', lean = true, onDiagnostic,
@@ -111,60 +141,105 @@ export async function codexGenerate(prompt, { binary, signal,
   const temp = await mkdtemp(join(tmpdir(), 'research-prompt-preview-'));
   const schemaFile = join(temp, 'response.schema.json'), outputFile = join(temp, 'response.json'), instructionsFile = join(temp, 'editor.md');
   const telemetry = createCodexTelemetry(model);
+  const diagnostic = { version: 1, phase: 'preparing', launcher: 'unknown', timeoutMs, eventCount: 0, retryObserved: false,
+    classification: 'unknown', code: null, exitCode: null, configMode: 'isolated-user-config', authSource: 'inherited-codex-home', proxyEnvironment: proxyEnvironmentPresence(), inputBytes: Buffer.byteLength(prompt, 'utf8') };
   const inference = () => ({ backend: 'codex', ...telemetry.snapshot(), elapsedMs: Date.now() - started,
-    requestedEffort: effort, mode: lean ? 'lean' : 'baseline' });
+    requestedEffort: effort, mode: lean ? 'lean' : 'baseline', diagnostic: { ...diagnostic } });
   let lifecycle, exitUnconfirmed = false;
   try {
     await Promise.all([writeFile(schemaFile, JSON.stringify(RESPONSE_SCHEMA)), writeFile(instructionsFile, ENHANCER_INSTRUCTIONS)]);
     const args = codexArgs({ model, effort, schemaFile, outputFile, instructionsFile, lean });
     await new Promise((ok, fail) => {
       if (signal?.aborted) return fail(new Error('已取消增强；用量可能尚未返回。'));
+      diagnostic.phase = 'starting-cli';
       const command = resolveCodexForSpawn({ binary, spawnProcess, resolveCommand });
+      diagnostic.launcher = ['native', 'npm'].includes(command.kind) ? command.kind : spawnProcess !== spawn ? 'injected' : 'unknown';
       const child = spawnProcess(command.command, [...command.argsPrefix, ...args], { cwd: temp, windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'], env: process.env });
       lifecycle = watchProcess(child);
       child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
-      let errorText = '', settled = false, forcedError = null, stopping = false;
+      let errorText = '', settled = false, forcedError = null, stopping = false, terminalTimer;
       const finish = error => {
         if (settled) return; settled = true;
-        clearTimeout(timer); signal?.removeEventListener('abort', abort);
+        clearTimeout(timer); clearTimeout(terminalTimer); signal?.removeEventListener('abort', abort);
         error ? fail(error) : ok();
       };
       const stop = error => {
         if (stopping || settled) return;
-        stopping = true; forcedError = error;
+        stopping = true; forcedError = error; clearTimeout(terminalTimer);
         lifecycle.terminate({ timeoutMs: terminateTimeoutMs }).then(() => finish(error), finish);
       };
       const abort = () => stop(new Error('已取消增强；用量可能尚未返回。'));
-      const timer = setTimeout(() => stop(new Error('增强超时，已请求停止；原文已保留，用量可能尚未返回。')), timeoutMs);
+      const timer = setTimeout(() => stop(forcedError || codexFailure(errorText, { timedOut: true, classification: diagnostic.classification })), timeoutMs);
       signal?.addEventListener('abort', abort, { once: true });
       const eventLine = line => {
         if (stopping || settled) return;
         let event; try { event = JSON.parse(line); } catch { return; }
+        diagnostic.eventCount = Math.min(diagnostic.eventCount + 1, Number.MAX_SAFE_INTEGER);
         telemetry.event(event);
+        if (event.type === 'thread.started') diagnostic.phase = 'session-started';
+        if (event.type === 'turn.started') diagnostic.phase = 'turn-started';
+        if (['item.started', 'item.updated', 'item.completed'].includes(event.type)) diagnostic.phase = 'receiving-output';
+        if (event.type === 'turn.completed') diagnostic.phase = 'turn-completed';
         if (event.item?.type && !['agent_message', 'reasoning'].includes(event.item.type)) stop(new Error('增强会话尝试使用工具，已停止。原文未发送到工作对话。'));
-        if (event.type === 'error' || event.type === 'turn.failed') errorText = JSON.stringify(event.error || event).slice(-3000);
+        if (event.type === 'error' || event.type === 'turn.failed') {
+          const currentErrorText = JSON.stringify(event.error ?? event.message ?? event);
+          errorText = (errorText + '\n' + currentErrorText).slice(-6000);
+          diagnostic.retryObserved ||= /reconnect|retry(?:ing)?|stream disconnected/i.test(currentErrorText);
+          // Classify this event first: an earlier TLS/proxy retry must not hide a final 401.
+          // Once terminal failure is known, subsequent logging cannot change its diagnosis.
+          if (!forcedError) {
+            const currentClassification = classifyCodexFailure(currentErrorText);
+            const classification = currentClassification !== 'unknown' ? currentClassification
+              : diagnostic.classification !== 'unknown' ? diagnostic.classification : classifyCodexFailure(errorText);
+            diagnostic.classification = classification;
+            // An error event can describe a recoverable reconnect. Only turn.failed is terminal.
+            if (event.type === 'turn.failed') {
+              forcedError = codexFailure(currentErrorText, { classification });
+              // Let a normally exiting CLI close itself; avoid racing taskkill against its exit.
+              // A stuck CLI is still reclaimed promptly instead of waiting for the full deadline.
+              terminalTimer = setTimeout(() => stop(forcedError), 150);
+            }
+          }
+        }
       };
       const lines = createBoundedLines(eventLine);
       child.on('error', e => {
-        const error = new Error(e.code === 'ENOENT' ? '未找到 Codex 命令行，请设置 PROMPT_CODEX_BIN。' : '无法启动增强模型。');
+        const error = Object.assign(new Error(e.code === 'ENOENT' ? '未找到 Codex 命令行，请设置 PROMPT_CODEX_BIN。' : '无法启动增强模型。'), { code: e.code === 'ENOENT' ? 'CODEX_NOT_FOUND' : 'CODEX_START_FAILED' });
         if (lifecycle.isClosed()) finish(error); else stop(error);
       });
-      child.stderr.on('data', x => { errorText = (errorText + x).slice(-6000); telemetry.stderr(x); });
+      child.stderr.on('data', x => {
+        errorText = (errorText + x).slice(-6000); telemetry.stderr(x);
+        if (!forcedError) {
+          const currentClassification = classifyCodexFailure(x);
+          if (currentClassification !== 'unknown') diagnostic.classification = currentClassification;
+          else if (diagnostic.classification === 'unknown') diagnostic.classification = classifyCodexFailure(errorText);
+        }
+        diagnostic.retryObserved ||= /reconnect|retry(?:ing)?|stream disconnected/i.test(errorText);
+      });
       child.stdout.on('data', x => { if (!stopping && !settled) { try { lines.push(x); } catch (error) { stop(error); } } });
       child.on('close', code => {
+        diagnostic.exitCode = Number.isInteger(code) ? code : null;
         if (stopping || settled) return;
         lines.end();
-        if (code !== 0 && typeof onDiagnostic === 'function') {
-          try { onDiagnostic({ exitCode: code, stderr: errorText.replace(/Bearer\s+\S+/gi, 'Bearer [redacted]').replace(/\b(?:sk-|sk_)[A-Za-z0-9_-]+/g, '[redacted]') }); } catch {}
-        }
-        finish(forcedError || (code === 0 ? null : new Error(codexFailureMessage(errorText))));
+        finish(forcedError || (code === 0 ? null : codexFailure(errorText, { classification: diagnostic.classification })));
       });
       child.stdin.on('error', () => {});
       child.stdin.end(lean ? `待编辑数据 JSON：\n${prompt}` : `${ENHANCER_INSTRUCTIONS}\n\n待编辑数据 JSON：\n${prompt}`);
     });
-    return { draft: validateOutput(JSON.parse(await readBoundedOutput(outputFile))), inference: inference() };
-  } catch (error) { exitUnconfirmed = error.code === 'PROCESS_EXIT_UNCONFIRMED'; error.inference = inference(); throw error; }
+    diagnostic.phase = 'reading-output';
+    let output;
+    try { output = await readBoundedOutput(outputFile); }
+    catch (error) {
+      if (error.code) throw Object.assign(new Error('Codex 未提供可读取的增强结果；原文已保留，请重试。'), { code: 'CODEX_OUTPUT_MISSING' });
+      throw error;
+    }
+    let parsed;
+    try { parsed = JSON.parse(output); } catch { throw Object.assign(new Error('Codex 返回的增强结果格式无效；原文已保留，请重试。'), { code: 'CODEX_OUTPUT_INVALID' }); }
+    return { draft: validateOutput(parsed), inference: inference() };
+  } catch (error) { exitUnconfirmed = error.code === 'PROCESS_EXIT_UNCONFIRMED'; diagnostic.code = typeof error.code === 'string' ? error.code : null; error.inference = inference(); throw error; }
   finally {
+    // Export only bounded facts. Provider diagnostics may contain prompts, URLs, paths or credentials.
+    if (typeof onDiagnostic === 'function') { try { onDiagnostic({ ...diagnostic, elapsedMs: Date.now() - started }); } catch {} }
     const real = resolve(temp), base = resolve(tmpdir()) + sep;
     const cleanup = () => real.startsWith(base) && basename(real).startsWith('research-prompt-preview-') ? rm(real, { recursive: true, force: true }).catch(() => {}) : Promise.resolve();
     // A failed tree termination can leave descendants even after the parent closes.

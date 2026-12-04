@@ -2,9 +2,9 @@
 
 [English README](../README.md) · [中文说明](../README.zh-CN.md) · [Compatibility](compatibility.md)
 
-**Status: not completed for v1.0.1-rc.1.** This is a procedure, not a test report. The candidate is local and unpublished; v1.0.0 remains the latest published release. Publication of the fix is on hold.
+**Status: not completed for v1.0.1-rc.2.** This is a procedure, not a test report. The candidate is local and unpublished; v1.0.0 remains the latest published release. Publication of the fix is on hold.
 
-**当前状态：v1.0.1-rc.1 尚未完成真实桌面验收。** 本文是操作清单，不代表已经通过。候选包仅保存在本地，修复版暂缓发布。
+**当前状态：v1.0.1-rc.2 尚未完成真实桌面验收。** 本文是操作清单，不代表已经通过。候选包仅保存在本地，修复版暂缓发布。
 
 Use only synthetic text and an independent real desktop environment. Keep the existing working plugin, open panel, original text, rewrites and main-chat draft untouched. A new chat, renamed plugin, separate CLI process, terminal-only `CODEX_HOME` setting or configuration profile does not by itself establish desktop-storage isolation.
 
@@ -34,9 +34,16 @@ node scripts/install.mjs --check --json
 - [ ] Keep the report privately; redact account identifiers and local paths before sharing. A preflight report can contain environment details.
 - [ ] Only after preflight passes, run `node scripts/install.mjs` in that independent environment, restart the test desktop and open a fresh test chat.
 - [ ] Ask **“Open the prompt enhancer panel” / “打开提问增强面板”**.
-- [ ] Confirm that the installed plugin and the panel's version evidence correspond to **1.0.1-rc.1**. If the host does not expose one of these, record the missing evidence; do not infer the UI version from the ZIP name alone.
+- [ ] Confirm that the installed plugin and the panel's version evidence correspond to **1.0.1-rc.2**. If the host does not expose one of these, record the missing evidence; do not infer the UI version from the ZIP name alone.
 
 **Pass:** the candidate loads in the real desktop's in-app panel with its expected version, and the working environment remains untouched. No separate browser window or tab is required for the panel.
+
+### Startup and failure diagnostics / 启动与失败诊断
+
+- [ ] Record the desktop version and normal exit/reopen times. Save test drafts and wait for this instance to finish exiting before reopening; do not force-kill shared processes or clear state. If `Connection for host ID local not found` recurs, record whether it happens before the panel appears and collect only redacted host-connection/exit timestamps. Do not count a second successful launch as a proven fix.
+- [ ] Run `node scripts/diagnose.mjs --json` in the test environment and label it as terminal evidence. For a panel failure, copy safe diagnostics from its model/usage details; compare launcher and proxy-variable presence, without collecting proxy URLs, credentials, config files or chat text.
+- [ ] Test a short synthetic original in a fresh test chat. If that works but a longer context fails, record input-byte count, model/effort, elapsed time and failure stage. Do not conclude that context caused a timeout from length alone.
+- [ ] Confirm the panel distinguishes host transport failure from CLI generation timeout. Cancellation acknowledgment is not proof that every child has already exited. Unreported model usage stays unknown.
 
 ## 3. Keep one panel across turns / 同一面板跨轮更新
 

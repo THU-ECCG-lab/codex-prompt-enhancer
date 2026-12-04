@@ -1,3 +1,41 @@
+
+const phases={preparing:['准备输入','Preparing input'],'starting-cli':['启动 CLI','Starting CLI'],'session-started':['CLI 会话已建立','CLI session started'],'turn-started':['模型轮次已开始','Turn started'],'receiving-output':['接收输出','Receiving output'],'turn-completed':['轮次已完成','Turn completed'],'reading-output':['读取结果文件','Reading output file'],'panel-transport':['面板通信','Panel transport']};
+const classifications={'unknown':['原因未确定','Cause unknown'],'model-config':['模型参数','Model settings'],'model-unavailable':['模型可用性','Model availability'],'authentication':['登录或权限','Authentication or access'],'rate-limit':['额度或频率限制','Quota or rate limit'],'proxy':['代理连接','Proxy connection'],'tls':['TLS 或证书','TLS or certificate'],'network':['网络或重连','Network or reconnect'],'cli-incompatible':['CLI 参数兼容性','CLI compatibility']};
+const diagnosticCodes=new Set(['CODEX_TIMEOUT','CODEX_UNKNOWN','CODEX_MODEL_CONFIG','CODEX_MODEL_UNAVAILABLE','CODEX_AUTHENTICATION','CODEX_RATE_LIMIT','CODEX_PROXY','CODEX_TLS','CODEX_NETWORK','CODEX_CLI_INCOMPATIBLE','CODEX_NOT_FOUND','CODEX_START_FAILED','CODEX_INVALID_OVERRIDE','CODEX_OUTPUT_MISSING','CODEX_OUTPUT_INVALID','PROCESS_EXIT_UNCONFIRMED','PANEL_RESPONSE_TIMEOUT','PANEL_CONNECTION_FAILED']);
+// Copy only fixed diagnostic fields, never prompts, arbitrary stderr or configuration.
+export function safeDiagnosticRecord(inference) {
+  const d=inference?.diagnostic;
+  if(!d || typeof d!=='object')return null;
+  const out={schemaVersion:1};
+  if(diagnosticCodes.has(d.code))out.code=d.code;
+  if(Object.hasOwn(phases,d.phase))out.phase=d.phase;
+  if(Object.hasOwn(classifications,d.classification))out.classification=d.classification;
+  if(['native','npm','injected','unknown'].includes(d.launcher))out.launcher=d.launcher;
+  if(d.configMode==='isolated-user-config')out.configMode=d.configMode;
+  if(d.authSource==='inherited-codex-home')out.authSource=d.authSource;
+  for(const key of ['eventCount','inputBytes','timeoutMs'])if(Number.isSafeInteger(d[key])&&d[key]>=0)out[key]=d[key];
+  if(Number.isFinite(inference.elapsedMs)&&inference.elapsedMs>=0)out.elapsedMs=Math.round(inference.elapsedMs);
+  if(Number.isInteger(d.exitCode)&&Math.abs(d.exitCode)<2147483648)out.exitCode=d.exitCode;
+  for(const key of ['retryObserved','cancellationAcknowledged'])if(typeof d[key]==='boolean')out[key]=d[key];
+  if(d.proxyEnvironment&&typeof d.proxyEnvironment==='object'){
+    out.proxyEnvironment={};
+    for(const key of ['httpsProxyPresent','httpProxyPresent','allProxyPresent','noProxyPresent'])if(typeof d.proxyEnvironment[key]==='boolean')out.proxyEnvironment[key]=d.proxyEnvironment[key];
+  }
+  return out;
+}
+function diagnosticRows(inference,language) {
+  const d=safeDiagnosticRecord(inference);if(!d)return [];
+  const en=language==='en',index=en?1:0,rows=[];
+  if(d.code)rows.push([en?'Diagnostic code':'诊断代码',d.code]);
+  if(d.phase)rows.push([en?'Last observed stage':'最后观察阶段',phases[d.phase][index]]);
+  if(d.classification)rows.push([en?'Failure signal':'错误线索',classifications[d.classification][index]]);
+  if(typeof d.retryObserved==='boolean')rows.push([en?'Reconnect observed':'观察到重连',d.retryObserved?(en?'Yes':'是'):(en?'No evidence observed':'未观察到证据')]);
+  if(d.launcher)rows.push([en?'CLI launcher':'CLI 启动入口',d.launcher]);
+  if(d.inputBytes!==undefined)rows.push([en?'Submitted JSON bytes':'提交 JSON 字节数',String(d.inputBytes)]);
+  if(d.configMode)rows.push([en?'User config':'用户配置',en?'Isolated; not the main chat settings':'独立隔离；不等同主聊天设置']);
+  return rows;
+}
+
 const number = value => Number.isFinite(value) && value >= 0 ? value.toLocaleString('en-US') : '未返回';
 export function modelEvidence(model = {}, language = 'zh-CN') {
   if (language === 'en') {
@@ -33,6 +71,7 @@ export function usagePresentation(inference, configuredModel = '', language = 'z
     [restored || cached || shared ? '原始生成耗时' : '耗时', duration],
   ];
   if (inference.status) rows.push(['状态', ({ cancelled: '已取消', failed: '未完成', completed: '已完成' })[inference.status] || inference.status]);
+  rows.push(...diagnosticRows(inference,language));
   return { summary: `${model} · ${prefix}${cached || shared ? '' : ` · ${duration}`}`, rows };
 }
 
@@ -52,6 +91,7 @@ function englishUsage(inference,configuredModel) {
     [restored||cached||shared?'Original generation time':'Time',duration],
   ];
   if(inference.status)rows.push(['Status',({cancelled:'Cancelled',failed:'Incomplete',completed:'Completed'})[inference.status]||inference.status]);
+  rows.push(...diagnosticRows(inference,'en'));
   return {summary:model+' · '+prefix+(cached||shared?'':' · '+duration),rows};
 }
 

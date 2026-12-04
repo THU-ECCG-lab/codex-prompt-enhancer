@@ -92,3 +92,12 @@ test('dynamic resource and intent templates translate without changing embedded 
   assert.match(translateUI('可能把计划或待验证内容写成已完成，请核对证据状态。','en'),/evidence status/);
   assert.match(translateUI('背景暂未更新，尚未加入草稿；请更新背景后再采用。','en',{diagnostic:true}),/no draft was inserted/);
 });
+
+
+test('timeout diagnostics distinguish model connection from panel transport in English',()=>{
+  const timeout='增强超时；Codex 报告网络连接或重连异常；主聊天与独立增强进程的连接设置可能不同，原文已保留。已请求停止；原文已保留，用量可能尚未返回。';
+  const result=translateUI(timeout,'en',{diagnostic:true});
+  assert.match(result,/network or reconnect/);assert.match(result,/usage may be unreported/);assert.doesNotMatch(result,/[㐀-鿿]/);
+  assert.match(translateUI('本机 Codex CLI · 仅记录增强调用，不包括主聊天和后续正式任务。','en'),/Local Codex CLI/);
+  assert.equal(translateUI('复制脱敏诊断','en'),'Copy safe diagnostics');
+});

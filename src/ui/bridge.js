@@ -65,7 +65,28 @@ export async function createBridge({onContext=()=>{},onTheme=()=>{},onDisplay=()
   return {isHost:true,
     dispose:()=>app.close?.(),
     status:async()=>unpack(await app.callServerTool({name:'prompt_status',arguments:{}},{timeout:12000})),
-    enhance:async input=>verifyGenerationSource(unpack(await app.callServerTool({name:'prompt_enhance',arguments:input},{timeout:100000})),input),
+    async enhance(input) {
+      let response;
+      try {
+        response = await app.callServerTool({name:'prompt_enhance',arguments:input},{timeout:100000});
+      } catch (cause) {
+        // A host/transport deadline is distinct from the generator's deadline.
+        // Cancel this subscriber so a queued request cannot run after the UI gave up.
+        let cancellationAcknowledged = false;
+        try {
+          const stopped = unpack(await app.callServerTool({name:'prompt_cancel',arguments:{contextHandle:input.contextHandle,requestId:input.requestId}},{timeout:12000}));
+          cancellationAcknowledged = stopped.cancelled === true;
+        } catch { /* Unknown is not a claim that the child process has exited. */ }
+        const timedOut = cause?.code === -32001 || cause?.name === 'TimeoutError';
+        const error = new Error(timedOut
+          ? '面板等待后台响应超时，已尝试取消本次请求；原文已保留。这不等于模型生成超时。'
+          : '面板与后台连接中断，已尝试取消本次请求；原文已保留，请重新连接。');
+        error.code = timedOut ? 'PANEL_RESPONSE_TIMEOUT' : 'PANEL_CONNECTION_FAILED';
+        error.inference = {model:{requested:input.model || null},usage:null,status:'failed',diagnostic:{code:error.code,phase:'panel-transport',cancellationAcknowledged}};
+        throw error;
+      }
+      return verifyGenerationSource(unpack(response),input);
+    },
     cancel:async input=>unpack(await app.callServerTool({name:'prompt_cancel',arguments:input},{timeout:12000})),
     refreshContext:async input=>unpack(await app.callServerTool({name:'prompt_refresh_context',arguments:input},{timeout:20000})),
     async openWorkspace(){

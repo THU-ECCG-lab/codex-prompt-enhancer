@@ -77,3 +77,37 @@ test('adoption remains an explicit unsent draft and requires the host capability
   await assert.rejects(bridge.stageDraft('blocked'),/没有发送/);
   assert.equal(app.messages.length,1);
 }));
+
+
+test('host timeout cancels only its own request and never sends or repeats enhancement',async()=>withEmbeddedWindow(async()=>{
+  const bridge=await createBridge({},{AppClass:FakeApp});
+  const app=FakeApp.instance, calls=[];
+  app.callServerTool=async(input,options)=>{calls.push({input,options});if(input.name==='prompt_enhance')throw Object.assign(new Error('private transport details'),{code:-32001});return {structuredContent:{cancelled:true}};};
+  const input={requestId:'request-1',contextHandle:'context-1',original:'Exact original',model:'example-model'};
+  await assert.rejects(bridge.enhance(input),error=>{
+    assert.equal(error.code,'PANEL_RESPONSE_TIMEOUT');
+    assert.equal(error.inference.diagnostic.phase,'panel-transport');
+    assert.equal(error.inference.diagnostic.cancellationAcknowledged,true);
+    assert.equal(error.inference.usage,null);
+    assert.doesNotMatch(error.message,/private transport details/);
+    return true;
+  });
+  assert.deepEqual(calls.map(x=>x.input.name),['prompt_enhance','prompt_cancel']);
+  assert.deepEqual(calls[1].input.arguments,{contextHandle:'context-1',requestId:'request-1'});
+  assert.equal(input.original,'Exact original');assert.equal(app.messages.length,0);
+}));
+
+test('transport cancellation failure stays unknown and structured generator errors are preserved',async()=>withEmbeddedWindow(async()=>{
+  const bridge=await createBridge({},{AppClass:FakeApp}),app=FakeApp.instance;
+  let calls=0;
+  app.callServerTool=async()=>{calls++;throw new Error('secret connection path');};
+  await assert.rejects(bridge.enhance({requestId:'r',contextHandle:'c'}),error=>{
+    assert.equal(error.code,'PANEL_CONNECTION_FAILED');
+    assert.equal(error.inference.diagnostic.cancellationAcknowledged,false);
+    assert.doesNotMatch(JSON.stringify(error.inference),/secret connection path/);return true;
+  });
+  assert.equal(calls,2);
+  app.callServerTool=async()=>{calls++;return {isError:true,content:[{type:'text',text:'safe backend failure'}],structuredContent:{code:'CODEX_NETWORK_ERROR',inference:{usage:null}}};};
+  await assert.rejects(bridge.enhance({requestId:'r2',contextHandle:'c'}),error=>error.code==='CODEX_NETWORK_ERROR');
+  assert.equal(calls,3,'a completed backend error is not a transport failure and does not need another cancel');
+}));

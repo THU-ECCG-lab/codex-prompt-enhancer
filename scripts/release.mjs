@@ -10,7 +10,7 @@ const output=resolve(root,'release','v'+pkg.version);
 try {await access(output);throw new Error('Release output already exists; never overwrite a published release');}
 catch(error){if(error.code!=='ENOENT')throw error;}
 await import('./build.mjs');
-const selected=['README.md','README.zh-CN.md','LICENSE','THIRD_PARTY_NOTICES.md','.agents/plugins/marketplace.json','scripts/install.mjs','scripts/preflight.mjs','scripts/package-files.mjs','src/codex-command.mjs','src/process-lifecycle.mjs'];
+const selected=['README.md','README.zh-CN.md','LICENSE','THIRD_PARTY_NOTICES.md','.agents/plugins/marketplace.json','scripts/install.mjs','scripts/preflight.mjs','scripts/diagnose.mjs','scripts/package-files.mjs','src/codex-command.mjs','src/process-lifecycle.mjs'];
 for(const file of ['CHANGELOG.md','SECURITY.md','CONTRIBUTING.md']){try{await access(resolve(root,file));selected.push(file);}catch(error){if(error.code!=='ENOENT')throw error;}}
 for(const dir of ['plugin','third-party-licenses'])for(const file of await listFiles(resolve(root,dir)))selected.push(dir+'/'+file);
 try{for(const file of await listFiles(resolve(root,'docs')))if(/\.(?:md|png|jpg|jpeg|webp|svg)$/i.test(file))selected.push('docs/'+file);}
@@ -19,7 +19,7 @@ selected.sort();
 const entries=[];
 for(const file of selected)entries.push({name:'codex-prompt-enhancer-'+pkg.version+'/'+file,bytes:await readFile(containedPath(root,file))});
 entries.push({name:'codex-prompt-enhancer-'+pkg.version+'/INSTALL.txt',bytes:Buffer.from(
-  'Codex Prompt Enhancer v'+pkg.version+'\n\nRequires Node.js >=22 and a compatible Codex CLI.\nRead-only environment and package check:\n  node scripts/install.mjs --check\n\nInstall in the intended environment only after checks pass:\n  node scripts/install.mjs\n\nSign in with codex login before generating rewrites; installation itself does not call a model.\nCLI checks do not verify desktop-host capabilities.\n\nKeep this directory in a stable location. Save drafts before restarting Codex.\nExisting private installations are not overwritten or migrated automatically.\nSee README.md or README.zh-CN.md for usage and limitations.\n')});
+  'Codex Prompt Enhancer v'+pkg.version+'\n\nRequires Node.js >=22 and a compatible Codex CLI.\nRead-only environment and package check:\n  node scripts/install.mjs --check\n\nInstall in the intended environment only after checks pass:\n  node scripts/install.mjs\n\nSign in with codex login before generating rewrites; installation itself does not call a model.\nCLI checks do not verify desktop-host capabilities.\n\nFor redacted CLI diagnostics (no model call): node scripts/diagnose.mjs --json.\n\nKeep this directory in a stable location. Save drafts, fully quit the intended Codex desktop, wait for that instance to finish exiting, and then reopen it. Avoid rapid relaunches; do not force-kill shared processes or clear state.\nExisting private installations are not overwritten or migrated automatically.\nSee README.md or README.zh-CN.md for usage and limitations.\n')});
 entries.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0);
 const crcTable=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
 const crc32=bytes=>{let n=0xffffffff;for(const byte of bytes)n=crcTable[(n^byte)&255]^(n>>>8);return(n^0xffffffff)>>>0;};

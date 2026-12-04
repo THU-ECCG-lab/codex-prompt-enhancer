@@ -112,7 +112,22 @@ const copy = new Map(Object.entries({
   '背景暂未更新，尚未加入草稿；请更新背景后再采用。':'Context has not updated, so no draft was inserted. Refresh context before adoption.',
   '核对期间内容有变化，尚未加入草稿；请核对后再采用。':'Content changed during review, so no draft was inserted. Review it before adoption.',
   '候选稿已变化，尚未加入草稿。':'The proposed text changed. No draft was inserted.',
+  '复制脱敏诊断':'Copy safe diagnostics','脱敏诊断已复制，未发送。':'Safe diagnostics copied, not sent.',
+  "本机 Codex CLI 不支持增强所需参数，请检查 CLI 版本；原文已保留。":"This Codex CLI does not support the required arguments. Check its version; your original is preserved.",
+  "Codex 报告代理连接异常；请检查独立 CLI 进程可用的代理设置，原文已保留。":"Codex reported a proxy connection problem. Check the proxy settings available to the separate CLI process; your original is preserved.",
+  "Codex 报告 TLS 或证书连接异常；请检查代理及证书配置，原文已保留。":"Codex reported a TLS or certificate problem. Check proxy and certificate settings; your original is preserved.",
+  "Codex 报告用量或请求频率限制；请检查当前账号额度，稍后再试。原文已保留。":"Codex reported a quota or rate limit. Check account allowance and retry later; your original is preserved.",
+  "所选增强模型不可用或当前账号无权使用；请检查面板中的模型选择，原文已保留。":"The selected rewrite model is unavailable or inaccessible to this account. Check the panel model selection; your original is preserved.",
+  "增强模型配置不受支持，请检查模型名称和推理强度；原文已保留。":"The rewrite model settings are unsupported. Check the model and reasoning effort; your original is preserved.",
+  "Codex 登录或模型权限不可用，请先登录后重试。":"Codex authentication or model access is unavailable. Check sign-in and access before retrying.",
+  "Codex 报告网络连接或重连异常；主聊天与独立增强进程的连接设置可能不同，原文已保留。":"Codex reported a network or reconnect problem. The main chat and separate rewrite process may use different connection settings; your original is preserved.",
+  "模型调用未完成，请检查 Codex 登录和网络后重试。":"The model call did not finish. Check Codex authentication and network access before retrying.",
+  "增强超时，尚未获得完整结果；无法仅凭超时确定是网络、模型等待还是本机启动问题。已请求停止；原文已保留，用量可能尚未返回。":"Generation timed out without a complete result. Timeout alone cannot identify network, model wait or local startup as the cause. Stop requested; your original is preserved and usage may be unreported.",
+  "Codex 未提供可读取的增强结果；原文已保留，请重试。":"Codex did not provide a readable rewrite result. Your original is preserved; retry.",
+  "Codex 返回的增强结果格式无效；原文已保留，请重试。":"Codex returned an invalid rewrite format. Your original is preserved; retry.",
   '插件没有返回有效数据。':'The plugin returned no valid data.',
+  '面板等待后台响应超时，已尝试取消本次请求；原文已保留。这不等于模型生成超时。':'The panel timed out waiting for the backend and attempted to cancel this request. Your original is preserved. This is not a model-generation timeout.',
+  '面板与后台连接中断，已尝试取消本次请求；原文已保留，请重新连接。':'The panel lost its backend connection and attempted to cancel this request. Your original is preserved; reconnect to retry.',
   '返回结果与本次原文不匹配，未采用旧稿。请重新生成。':'The result does not match this original. The old draft was not used; generate again.',
   '当前客户端未声明“仅加入草稿”能力；没有发送任何文字。':'This client does not advertise draft-only insertion. No text was sent.',
   '当前宿主未提供持续面板显示能力，原面板和草稿仍保留。':'This app does not support a persistent panel. The current panel and draft remain available.',
@@ -126,7 +141,7 @@ const templates = [
   [/^(\d+) 项待澄清 · 发送前点此核对$/, n=>n+(Number(n)===1?' point':' points')+' to clarify · review before sending'],
   [/^快照时间：([\s\S]*)$/, value=>'Snapshot: '+value],
   [/^下次增强：([\s\S]*)。仅影响本插件，不改变主聊天；切换后手动生成。$/, value=>'Next rewrite: '+value+'. Applies only to this enhancer, not the main chat. Generate manually after changing settings.'],
-  [/^(API|ChatGPT 登录) · 仅记录增强调用，不包括主聊天和后续正式任务。$/, mode=>(mode==='API'?'API':'ChatGPT sign-in')+' · Enhancer calls only; excludes the main chat and later tasks.'],
+  [/^(API|ChatGPT 登录|本机 Codex CLI) · 仅记录增强调用，不包括主聊天和后续正式任务。$/, mode=>(mode==='API'?'API':mode==='本机 Codex CLI'?'Local Codex CLI':'ChatGPT sign-in')+' · Enhancer calls only; excludes the main chat and later tasks.'],
   [/^(完整原文|完整候选|原始保存记录)已复制，未发送。$/, label=>({'完整原文':'Full original','完整候选':'Full rewrite','原始保存记录':'Original saved record'}[label])+' copied, not sent.'],
   [/^候选结果已作废，但停止后台请求未确认：([\s\S]*)$/, value=>'The result was invalidated, but stopping the background request is unconfirmed. Original diagnostic: '+value],
   [/^本面板内存中保留 (\d+) \/ 3 个聊天状态；本聊天撤销 (\d+) \/ 80 步，历史上限 500000 序列化字符；调用去重记录 (\d+) \/ 64 条。这里不是进程 RAM 实测；同步仍每 10 秒检查，背景不变不重存整份草稿。$/, (a,b,c)=>'Chat states in this panel: '+a+'/3. Undo steps in this chat: '+b+'/80; history limit: 500,000 serialized characters. Call records: '+c+'/64. These are not measured process RAM values. Context is checked every 10 seconds; unchanged drafts are not saved again.'],
@@ -138,6 +153,8 @@ export function translateUI(text, language='zh-CN', {diagnostic=false}={}) {
   for (const [pattern,render] of templates) { const match=pattern.exec(text); if (match) return render(...match.slice(1)); }
   const retrySuffix=' 原文仍保留，可点“重新连接”。';
   if (text.endsWith(retrySuffix)) return translateUI(text.slice(0,-retrySuffix.length),'en',{diagnostic:true})+' Your original is preserved. Use Reconnect to try again.';
+  const timeoutPrefix='增强超时；', timeoutSuffix='已请求停止；原文已保留，用量可能尚未返回。';
+  if(text.startsWith(timeoutPrefix)&&text.endsWith(timeoutSuffix))return 'Generation timed out. '+translateUI(text.slice(timeoutPrefix.length,-timeoutSuffix.length),'en',{diagnostic:true})+' Stop requested; usage may be unreported.';
   const preferencePrefix='之前保存的模型配置不在当前可选范围内，已显示默认配置；请确认后再生成。';
   if (text.startsWith(preferencePrefix)) return copy.get(preferencePrefix)+' '+translateUI(text.slice(preferencePrefix.length),'en',{diagnostic:true});
   return diagnostic && /[\u3400-\u9fff]/u.test(text) ? 'Service message (original): '+text : text;
@@ -172,7 +189,7 @@ const staticText=[
   ['#originalTab','原文'],['#candidateTab','增强稿'],['#originalHeading','原始提问'],['#candidateHeading','增强候选稿'],
   ['#originalPanel .editable-label','保留原话'],['#candidatePanel .editable-label','可编辑'],
   ['#reconnect','重新连接'],['#openWorkspace','持续打开'],['#refreshContext','更新背景'],['#restoreOriginal','恢复原文'],['#undo','撤销'],['#clearDraft','新问题'],['#cancel','取消'],
-  ['#acknowledgeCandidate','已核对，保留此稿'],['#copyOriginal','复制完整原文'],['#copyCandidate','复制完整候选'],['#recoverStored','复制取回原记录'],['#regenerate','重新生成另一版'],
+  ['#acknowledgeCandidate','已核对，保留此稿'],['#copyOriginal','复制完整原文'],['#copyCandidate','复制完整候选'],['#recoverStored','复制取回原记录'],['#regenerate','重新生成另一版'],['#copyDiagnostic','复制脱敏诊断'],
   ['#autoEnhance + span','停顿后自动增强'],['#includeProject + span','使用项目规则与当前阶段'],['#autoSync + span','自动更新本聊天背景（每 10 秒）'],
   ['label[for="fixedConstraints"]','本聊天一直保留的目标和边界'],['label[for="conversationContext"]','你的补充背景'],
   ['#contextDetails .scope:first-of-type .micro','项目'],['#contextDetails .scope:nth-of-type(2) .micro','范围'],['#contextDetails .field-label:not([for])','已取得的聊天背景'],

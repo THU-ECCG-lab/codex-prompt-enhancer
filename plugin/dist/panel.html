@@ -182,7 +182,7 @@ summary::-webkit-details-marker{display:none}
       <details id="reviewDetails"><summary>改动与假设 <span class="review-summary" id="reviewSummary">生成后查看</span></summary><section class="review-body" aria-label="增强改动审阅"><p class="hint">意图变化由本地规则提示，可能误报或漏报，不作自动裁决。</p><ul id="intentHints" class="intent-hints"></ul><div class="diff-legend"><span class="added">新增</span><span class="removed">删除</span><span>与本次输入对比</span></div><div id="textDiff" class="text-diff"></div><div class="review-columns"><div><h3>改写说明</h3><ul id="changes"></ul></div><div><h3>需要留意的假设</h3><ul id="assumptions"></ul></div></div></section></details>
       <details id="diagnosticsDetails"><summary>草稿与占用</summary><section class="context-body"><p id="diagnosticsText" class="hint"></p><div class="revision-actions"><button id="copyOriginal" type="button" class="text-button">复制完整原文</button><button id="copyCandidate" type="button" class="text-button">复制完整候选</button><button id="recoverStored" type="button" class="text-button" hidden>复制取回原记录</button></div><p class="hint">原文与撤销保留在本机。保存失败时请在关闭前复制；本面板不自动清理历史聊天的本地记录。</p></section></details>
     </div>
-    <details id="usageDetails" class="usage-details"><summary id="usageSummary">模型未确认 · 尚未调用</summary><div class="usage-body"><dl id="usageBreakdown"></dl><p id="modelText" class="hint">仅记录增强调用，不包括主聊天和后续正式任务。</p><button id="regenerate" class="text-button" type="button" hidden>重新生成另一版</button></div></details>
+    <details id="usageDetails" class="usage-details"><summary id="usageSummary">模型未确认 · 尚未调用</summary><div class="usage-body"><dl id="usageBreakdown"></dl><p id="modelText" class="hint">仅记录增强调用，不包括主聊天和后续正式任务。</p><button id="copyDiagnostic" class="text-button" type="button" hidden>复制脱敏诊断</button><button id="regenerate" class="text-button" type="button" hidden>重新生成另一版</button></div></details>
     <details id="settingsDetails" class="settings-details"><summary>外观与模型 <span id="settingsSummary">跟随系统</span></summary><section class="settings-body" aria-label="面板设置">
       <div class="settings-field"><label for="themeSelect">外观</label><select id="themeSelect"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></div>
       <div class="settings-field"><label for="languageSelect">界面语言</label><select id="languageSelect"><option value="zh-CN">简体中文</option><option value="en">English</option></select></div>
@@ -20891,7 +20891,7 @@ var init_v4 = __esm({
 });
 
 // src/version.mjs
-var VERSION = "1.0.1-rc.1";
+var VERSION = "1.0.1-rc.2";
 
 // node_modules/zod/v4/mini/parse.js
 init_core2();
@@ -24039,7 +24039,25 @@ async function createBridge({ onContext = () => {
     isHost: true,
     dispose: () => app.close?.(),
     status: async () => unpack(await app.callServerTool({ name: "prompt_status", arguments: {} }, { timeout: 12e3 })),
-    enhance: async (input2) => verifyGenerationSource(unpack(await app.callServerTool({ name: "prompt_enhance", arguments: input2 }, { timeout: 1e5 })), input2),
+    async enhance(input2) {
+      let response;
+      try {
+        response = await app.callServerTool({ name: "prompt_enhance", arguments: input2 }, { timeout: 1e5 });
+      } catch (cause) {
+        let cancellationAcknowledged = false;
+        try {
+          const stopped = unpack(await app.callServerTool({ name: "prompt_cancel", arguments: { contextHandle: input2.contextHandle, requestId: input2.requestId } }, { timeout: 12e3 }));
+          cancellationAcknowledged = stopped.cancelled === true;
+        } catch {
+        }
+        const timedOut = cause?.code === -32001 || cause?.name === "TimeoutError";
+        const error62 = new Error(timedOut ? "\u9762\u677F\u7B49\u5F85\u540E\u53F0\u54CD\u5E94\u8D85\u65F6\uFF0C\u5DF2\u5C1D\u8BD5\u53D6\u6D88\u672C\u6B21\u8BF7\u6C42\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\u3002\u8FD9\u4E0D\u7B49\u4E8E\u6A21\u578B\u751F\u6210\u8D85\u65F6\u3002" : "\u9762\u677F\u4E0E\u540E\u53F0\u8FDE\u63A5\u4E2D\u65AD\uFF0C\u5DF2\u5C1D\u8BD5\u53D6\u6D88\u672C\u6B21\u8BF7\u6C42\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u91CD\u65B0\u8FDE\u63A5\u3002");
+        error62.code = timedOut ? "PANEL_RESPONSE_TIMEOUT" : "PANEL_CONNECTION_FAILED";
+        error62.inference = { model: { requested: input2.model || null }, usage: null, status: "failed", diagnostic: { code: error62.code, phase: "panel-transport", cancellationAcknowledged } };
+        throw error62;
+      }
+      return verifyGenerationSource(unpack(response), input2);
+    },
     cancel: async (input2) => unpack(await app.callServerTool({ name: "prompt_cancel", arguments: input2 }, { timeout: 12e3 })),
     refreshContext: async (input2) => unpack(await app.callServerTool({ name: "prompt_refresh_context", arguments: input2 }, { timeout: 2e4 })),
     async openWorkspace() {
@@ -24317,7 +24335,23 @@ var copy = new Map(Object.entries({
   "\u80CC\u666F\u6682\u672A\u66F4\u65B0\uFF0C\u5C1A\u672A\u52A0\u5165\u8349\u7A3F\uFF1B\u8BF7\u66F4\u65B0\u80CC\u666F\u540E\u518D\u91C7\u7528\u3002": "Context has not updated, so no draft was inserted. Refresh context before adoption.",
   "\u6838\u5BF9\u671F\u95F4\u5185\u5BB9\u6709\u53D8\u5316\uFF0C\u5C1A\u672A\u52A0\u5165\u8349\u7A3F\uFF1B\u8BF7\u6838\u5BF9\u540E\u518D\u91C7\u7528\u3002": "Content changed during review, so no draft was inserted. Review it before adoption.",
   "\u5019\u9009\u7A3F\u5DF2\u53D8\u5316\uFF0C\u5C1A\u672A\u52A0\u5165\u8349\u7A3F\u3002": "The proposed text changed. No draft was inserted.",
+  "\u590D\u5236\u8131\u654F\u8BCA\u65AD": "Copy safe diagnostics",
+  "\u8131\u654F\u8BCA\u65AD\u5DF2\u590D\u5236\uFF0C\u672A\u53D1\u9001\u3002": "Safe diagnostics copied, not sent.",
+  "\u672C\u673A Codex CLI \u4E0D\u652F\u6301\u589E\u5F3A\u6240\u9700\u53C2\u6570\uFF0C\u8BF7\u68C0\u67E5 CLI \u7248\u672C\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\u3002": "This Codex CLI does not support the required arguments. Check its version; your original is preserved.",
+  "Codex \u62A5\u544A\u4EE3\u7406\u8FDE\u63A5\u5F02\u5E38\uFF1B\u8BF7\u68C0\u67E5\u72EC\u7ACB CLI \u8FDB\u7A0B\u53EF\u7528\u7684\u4EE3\u7406\u8BBE\u7F6E\uFF0C\u539F\u6587\u5DF2\u4FDD\u7559\u3002": "Codex reported a proxy connection problem. Check the proxy settings available to the separate CLI process; your original is preserved.",
+  "Codex \u62A5\u544A TLS \u6216\u8BC1\u4E66\u8FDE\u63A5\u5F02\u5E38\uFF1B\u8BF7\u68C0\u67E5\u4EE3\u7406\u53CA\u8BC1\u4E66\u914D\u7F6E\uFF0C\u539F\u6587\u5DF2\u4FDD\u7559\u3002": "Codex reported a TLS or certificate problem. Check proxy and certificate settings; your original is preserved.",
+  "Codex \u62A5\u544A\u7528\u91CF\u6216\u8BF7\u6C42\u9891\u7387\u9650\u5236\uFF1B\u8BF7\u68C0\u67E5\u5F53\u524D\u8D26\u53F7\u989D\u5EA6\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002\u539F\u6587\u5DF2\u4FDD\u7559\u3002": "Codex reported a quota or rate limit. Check account allowance and retry later; your original is preserved.",
+  "\u6240\u9009\u589E\u5F3A\u6A21\u578B\u4E0D\u53EF\u7528\u6216\u5F53\u524D\u8D26\u53F7\u65E0\u6743\u4F7F\u7528\uFF1B\u8BF7\u68C0\u67E5\u9762\u677F\u4E2D\u7684\u6A21\u578B\u9009\u62E9\uFF0C\u539F\u6587\u5DF2\u4FDD\u7559\u3002": "The selected rewrite model is unavailable or inaccessible to this account. Check the panel model selection; your original is preserved.",
+  "\u589E\u5F3A\u6A21\u578B\u914D\u7F6E\u4E0D\u53D7\u652F\u6301\uFF0C\u8BF7\u68C0\u67E5\u6A21\u578B\u540D\u79F0\u548C\u63A8\u7406\u5F3A\u5EA6\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\u3002": "The rewrite model settings are unsupported. Check the model and reasoning effort; your original is preserved.",
+  "Codex \u767B\u5F55\u6216\u6A21\u578B\u6743\u9650\u4E0D\u53EF\u7528\uFF0C\u8BF7\u5148\u767B\u5F55\u540E\u91CD\u8BD5\u3002": "Codex authentication or model access is unavailable. Check sign-in and access before retrying.",
+  "Codex \u62A5\u544A\u7F51\u7EDC\u8FDE\u63A5\u6216\u91CD\u8FDE\u5F02\u5E38\uFF1B\u4E3B\u804A\u5929\u4E0E\u72EC\u7ACB\u589E\u5F3A\u8FDB\u7A0B\u7684\u8FDE\u63A5\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u540C\uFF0C\u539F\u6587\u5DF2\u4FDD\u7559\u3002": "Codex reported a network or reconnect problem. The main chat and separate rewrite process may use different connection settings; your original is preserved.",
+  "\u6A21\u578B\u8C03\u7528\u672A\u5B8C\u6210\uFF0C\u8BF7\u68C0\u67E5 Codex \u767B\u5F55\u548C\u7F51\u7EDC\u540E\u91CD\u8BD5\u3002": "The model call did not finish. Check Codex authentication and network access before retrying.",
+  "\u589E\u5F3A\u8D85\u65F6\uFF0C\u5C1A\u672A\u83B7\u5F97\u5B8C\u6574\u7ED3\u679C\uFF1B\u65E0\u6CD5\u4EC5\u51ED\u8D85\u65F6\u786E\u5B9A\u662F\u7F51\u7EDC\u3001\u6A21\u578B\u7B49\u5F85\u8FD8\u662F\u672C\u673A\u542F\u52A8\u95EE\u9898\u3002\u5DF2\u8BF7\u6C42\u505C\u6B62\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u7528\u91CF\u53EF\u80FD\u5C1A\u672A\u8FD4\u56DE\u3002": "Generation timed out without a complete result. Timeout alone cannot identify network, model wait or local startup as the cause. Stop requested; your original is preserved and usage may be unreported.",
+  "Codex \u672A\u63D0\u4F9B\u53EF\u8BFB\u53D6\u7684\u589E\u5F3A\u7ED3\u679C\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u91CD\u8BD5\u3002": "Codex did not provide a readable rewrite result. Your original is preserved; retry.",
+  "Codex \u8FD4\u56DE\u7684\u589E\u5F3A\u7ED3\u679C\u683C\u5F0F\u65E0\u6548\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u91CD\u8BD5\u3002": "Codex returned an invalid rewrite format. Your original is preserved; retry.",
   "\u63D2\u4EF6\u6CA1\u6709\u8FD4\u56DE\u6709\u6548\u6570\u636E\u3002": "The plugin returned no valid data.",
+  "\u9762\u677F\u7B49\u5F85\u540E\u53F0\u54CD\u5E94\u8D85\u65F6\uFF0C\u5DF2\u5C1D\u8BD5\u53D6\u6D88\u672C\u6B21\u8BF7\u6C42\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\u3002\u8FD9\u4E0D\u7B49\u4E8E\u6A21\u578B\u751F\u6210\u8D85\u65F6\u3002": "The panel timed out waiting for the backend and attempted to cancel this request. Your original is preserved. This is not a model-generation timeout.",
+  "\u9762\u677F\u4E0E\u540E\u53F0\u8FDE\u63A5\u4E2D\u65AD\uFF0C\u5DF2\u5C1D\u8BD5\u53D6\u6D88\u672C\u6B21\u8BF7\u6C42\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u91CD\u65B0\u8FDE\u63A5\u3002": "The panel lost its backend connection and attempted to cancel this request. Your original is preserved; reconnect to retry.",
   "\u8FD4\u56DE\u7ED3\u679C\u4E0E\u672C\u6B21\u539F\u6587\u4E0D\u5339\u914D\uFF0C\u672A\u91C7\u7528\u65E7\u7A3F\u3002\u8BF7\u91CD\u65B0\u751F\u6210\u3002": "The result does not match this original. The old draft was not used; generate again.",
   "\u5F53\u524D\u5BA2\u6237\u7AEF\u672A\u58F0\u660E\u201C\u4EC5\u52A0\u5165\u8349\u7A3F\u201D\u80FD\u529B\uFF1B\u6CA1\u6709\u53D1\u9001\u4EFB\u4F55\u6587\u5B57\u3002": "This client does not advertise draft-only insertion. No text was sent.",
   "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u6301\u7EED\u9762\u677F\u663E\u793A\u80FD\u529B\uFF0C\u539F\u9762\u677F\u548C\u8349\u7A3F\u4ECD\u4FDD\u7559\u3002": "This app does not support a persistent panel. The current panel and draft remain available.",
@@ -24330,7 +24364,7 @@ var templates = [
   [/^(\d+) 项待澄清 · 发送前点此核对$/, (n) => n + (Number(n) === 1 ? " point" : " points") + " to clarify \xB7 review before sending"],
   [/^快照时间：([\s\S]*)$/, (value) => "Snapshot: " + value],
   [/^下次增强：([\s\S]*)。仅影响本插件，不改变主聊天；切换后手动生成。$/, (value) => "Next rewrite: " + value + ". Applies only to this enhancer, not the main chat. Generate manually after changing settings."],
-  [/^(API|ChatGPT 登录) · 仅记录增强调用，不包括主聊天和后续正式任务。$/, (mode) => (mode === "API" ? "API" : "ChatGPT sign-in") + " \xB7 Enhancer calls only; excludes the main chat and later tasks."],
+  [/^(API|ChatGPT 登录|本机 Codex CLI) · 仅记录增强调用，不包括主聊天和后续正式任务。$/, (mode) => (mode === "API" ? "API" : mode === "\u672C\u673A Codex CLI" ? "Local Codex CLI" : "ChatGPT sign-in") + " \xB7 Enhancer calls only; excludes the main chat and later tasks."],
   [/^(完整原文|完整候选|原始保存记录)已复制，未发送。$/, (label) => ({ "\u5B8C\u6574\u539F\u6587": "Full original", "\u5B8C\u6574\u5019\u9009": "Full rewrite", "\u539F\u59CB\u4FDD\u5B58\u8BB0\u5F55": "Original saved record" })[label] + " copied, not sent."],
   [/^候选结果已作废，但停止后台请求未确认：([\s\S]*)$/, (value) => "The result was invalidated, but stopping the background request is unconfirmed. Original diagnostic: " + value],
   [/^本面板内存中保留 (\d+) \/ 3 个聊天状态；本聊天撤销 (\d+) \/ 80 步，历史上限 500000 序列化字符；调用去重记录 (\d+) \/ 64 条。这里不是进程 RAM 实测；同步仍每 10 秒检查，背景不变不重存整份草稿。$/, (a, b2, c) => "Chat states in this panel: " + a + "/3. Undo steps in this chat: " + b2 + "/80; history limit: 500,000 serialized characters. Call records: " + c + "/64. These are not measured process RAM values. Context is checked every 10 seconds; unchanged drafts are not saved again."]
@@ -24344,6 +24378,8 @@ function translateUI(text, language = "zh-CN", { diagnostic = false } = {}) {
   }
   const retrySuffix = " \u539F\u6587\u4ECD\u4FDD\u7559\uFF0C\u53EF\u70B9\u201C\u91CD\u65B0\u8FDE\u63A5\u201D\u3002";
   if (text.endsWith(retrySuffix)) return translateUI(text.slice(0, -retrySuffix.length), "en", { diagnostic: true }) + " Your original is preserved. Use Reconnect to try again.";
+  const timeoutPrefix = "\u589E\u5F3A\u8D85\u65F6\uFF1B", timeoutSuffix = "\u5DF2\u8BF7\u6C42\u505C\u6B62\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u7528\u91CF\u53EF\u80FD\u5C1A\u672A\u8FD4\u56DE\u3002";
+  if (text.startsWith(timeoutPrefix) && text.endsWith(timeoutSuffix)) return "Generation timed out. " + translateUI(text.slice(timeoutPrefix.length, -timeoutSuffix.length), "en", { diagnostic: true }) + " Stop requested; usage may be unreported.";
   const preferencePrefix = "\u4E4B\u524D\u4FDD\u5B58\u7684\u6A21\u578B\u914D\u7F6E\u4E0D\u5728\u5F53\u524D\u53EF\u9009\u8303\u56F4\u5185\uFF0C\u5DF2\u663E\u793A\u9ED8\u8BA4\u914D\u7F6E\uFF1B\u8BF7\u786E\u8BA4\u540E\u518D\u751F\u6210\u3002";
   if (text.startsWith(preferencePrefix)) return copy.get(preferencePrefix) + " " + translateUI(text.slice(preferencePrefix.length), "en", { diagnostic: true });
   return diagnostic && /[\u3400-\u9fff]/u.test(text) ? "Service message (original): " + text : text;
@@ -24397,6 +24433,7 @@ var staticText = [
   ["#copyCandidate", "\u590D\u5236\u5B8C\u6574\u5019\u9009"],
   ["#recoverStored", "\u590D\u5236\u53D6\u56DE\u539F\u8BB0\u5F55"],
   ["#regenerate", "\u91CD\u65B0\u751F\u6210\u53E6\u4E00\u7248"],
+  ["#copyDiagnostic", "\u590D\u5236\u8131\u654F\u8BCA\u65AD"],
   ["#autoEnhance + span", "\u505C\u987F\u540E\u81EA\u52A8\u589E\u5F3A"],
   ["#includeProject + span", "\u4F7F\u7528\u9879\u76EE\u89C4\u5219\u4E0E\u5F53\u524D\u9636\u6BB5"],
   ["#autoSync + span", "\u81EA\u52A8\u66F4\u65B0\u672C\u804A\u5929\u80CC\u666F\uFF08\u6BCF 10 \u79D2\uFF09"],
@@ -24540,6 +24577,155 @@ function intentHints(original, candidate) {
   const completed = /已经|已(?:完成|实现|验证|取得)|证实了/;
   if (future.test(original) && completed.test(candidate) && !future.test(candidate)) hints.push("\u53EF\u80FD\u628A\u8BA1\u5212\u6216\u5F85\u9A8C\u8BC1\u5185\u5BB9\u5199\u6210\u5DF2\u5B8C\u6210\uFF0C\u8BF7\u6838\u5BF9\u8BC1\u636E\u72B6\u6001\u3002");
   return hints;
+}
+
+// src/ui/usage.mjs
+var phases = { preparing: ["\u51C6\u5907\u8F93\u5165", "Preparing input"], "starting-cli": ["\u542F\u52A8 CLI", "Starting CLI"], "session-started": ["CLI \u4F1A\u8BDD\u5DF2\u5EFA\u7ACB", "CLI session started"], "turn-started": ["\u6A21\u578B\u8F6E\u6B21\u5DF2\u5F00\u59CB", "Turn started"], "receiving-output": ["\u63A5\u6536\u8F93\u51FA", "Receiving output"], "turn-completed": ["\u8F6E\u6B21\u5DF2\u5B8C\u6210", "Turn completed"], "reading-output": ["\u8BFB\u53D6\u7ED3\u679C\u6587\u4EF6", "Reading output file"], "panel-transport": ["\u9762\u677F\u901A\u4FE1", "Panel transport"] };
+var classifications = { "unknown": ["\u539F\u56E0\u672A\u786E\u5B9A", "Cause unknown"], "model-config": ["\u6A21\u578B\u53C2\u6570", "Model settings"], "model-unavailable": ["\u6A21\u578B\u53EF\u7528\u6027", "Model availability"], "authentication": ["\u767B\u5F55\u6216\u6743\u9650", "Authentication or access"], "rate-limit": ["\u989D\u5EA6\u6216\u9891\u7387\u9650\u5236", "Quota or rate limit"], "proxy": ["\u4EE3\u7406\u8FDE\u63A5", "Proxy connection"], "tls": ["TLS \u6216\u8BC1\u4E66", "TLS or certificate"], "network": ["\u7F51\u7EDC\u6216\u91CD\u8FDE", "Network or reconnect"], "cli-incompatible": ["CLI \u53C2\u6570\u517C\u5BB9\u6027", "CLI compatibility"] };
+var diagnosticCodes = /* @__PURE__ */ new Set(["CODEX_TIMEOUT", "CODEX_UNKNOWN", "CODEX_MODEL_CONFIG", "CODEX_MODEL_UNAVAILABLE", "CODEX_AUTHENTICATION", "CODEX_RATE_LIMIT", "CODEX_PROXY", "CODEX_TLS", "CODEX_NETWORK", "CODEX_CLI_INCOMPATIBLE", "CODEX_NOT_FOUND", "CODEX_START_FAILED", "CODEX_INVALID_OVERRIDE", "CODEX_OUTPUT_MISSING", "CODEX_OUTPUT_INVALID", "PROCESS_EXIT_UNCONFIRMED", "PANEL_RESPONSE_TIMEOUT", "PANEL_CONNECTION_FAILED"]);
+function safeDiagnosticRecord(inference) {
+  const d2 = inference?.diagnostic;
+  if (!d2 || typeof d2 !== "object") return null;
+  const out = { schemaVersion: 1 };
+  if (diagnosticCodes.has(d2.code)) out.code = d2.code;
+  if (Object.hasOwn(phases, d2.phase)) out.phase = d2.phase;
+  if (Object.hasOwn(classifications, d2.classification)) out.classification = d2.classification;
+  if (["native", "npm", "injected", "unknown"].includes(d2.launcher)) out.launcher = d2.launcher;
+  if (d2.configMode === "isolated-user-config") out.configMode = d2.configMode;
+  if (d2.authSource === "inherited-codex-home") out.authSource = d2.authSource;
+  for (const key of ["eventCount", "inputBytes", "timeoutMs"]) if (Number.isSafeInteger(d2[key]) && d2[key] >= 0) out[key] = d2[key];
+  if (Number.isFinite(inference.elapsedMs) && inference.elapsedMs >= 0) out.elapsedMs = Math.round(inference.elapsedMs);
+  if (Number.isInteger(d2.exitCode) && Math.abs(d2.exitCode) < 2147483648) out.exitCode = d2.exitCode;
+  for (const key of ["retryObserved", "cancellationAcknowledged"]) if (typeof d2[key] === "boolean") out[key] = d2[key];
+  if (d2.proxyEnvironment && typeof d2.proxyEnvironment === "object") {
+    out.proxyEnvironment = {};
+    for (const key of ["httpsProxyPresent", "httpProxyPresent", "allProxyPresent", "noProxyPresent"]) if (typeof d2.proxyEnvironment[key] === "boolean") out.proxyEnvironment[key] = d2.proxyEnvironment[key];
+  }
+  return out;
+}
+function diagnosticRows(inference, language) {
+  const d2 = safeDiagnosticRecord(inference);
+  if (!d2) return [];
+  const en = language === "en", index = en ? 1 : 0, rows = [];
+  if (d2.code) rows.push([en ? "Diagnostic code" : "\u8BCA\u65AD\u4EE3\u7801", d2.code]);
+  if (d2.phase) rows.push([en ? "Last observed stage" : "\u6700\u540E\u89C2\u5BDF\u9636\u6BB5", phases[d2.phase][index]]);
+  if (d2.classification) rows.push([en ? "Failure signal" : "\u9519\u8BEF\u7EBF\u7D22", classifications[d2.classification][index]]);
+  if (typeof d2.retryObserved === "boolean") rows.push([en ? "Reconnect observed" : "\u89C2\u5BDF\u5230\u91CD\u8FDE", d2.retryObserved ? en ? "Yes" : "\u662F" : en ? "No evidence observed" : "\u672A\u89C2\u5BDF\u5230\u8BC1\u636E"]);
+  if (d2.launcher) rows.push([en ? "CLI launcher" : "CLI \u542F\u52A8\u5165\u53E3", d2.launcher]);
+  if (d2.inputBytes !== void 0) rows.push([en ? "Submitted JSON bytes" : "\u63D0\u4EA4 JSON \u5B57\u8282\u6570", String(d2.inputBytes)]);
+  if (d2.configMode) rows.push([en ? "User config" : "\u7528\u6237\u914D\u7F6E", en ? "Isolated; not the main chat settings" : "\u72EC\u7ACB\u9694\u79BB\uFF1B\u4E0D\u7B49\u540C\u4E3B\u804A\u5929\u8BBE\u7F6E"]);
+  return rows;
+}
+var number4 = (value) => Number.isFinite(value) && value >= 0 ? value.toLocaleString("en-US") : "\u672A\u8FD4\u56DE";
+function modelEvidence(model = {}, language = "zh-CN") {
+  if (language === "en") {
+    if (model.confirmed) return `${model.confirmed} (service confirmed)`;
+    if (model.runtime) return `${model.runtime} (runtime)`;
+    if (model.requested) return `${model.requested} (configured, unconfirmed)`;
+    return "Model unconfirmed";
+  }
+  if (model.confirmed) return `${model.confirmed}\uFF08\u670D\u52A1\u786E\u8BA4\uFF09`;
+  if (model.runtime) return `${model.runtime}\uFF08\u8FD0\u884C\u65F6\uFF09`;
+  if (model.requested) return `${model.requested}\uFF08\u914D\u7F6E\uFF0C\u672A\u786E\u8BA4\uFF09`;
+  return "\u6A21\u578B\u672A\u786E\u8BA4";
+}
+function usagePresentation(inference, configuredModel2 = "", language = "zh-CN") {
+  if (language === "en") return englishUsage(inference, configuredModel2);
+  if (!inference) return { summary: `${modelEvidence({ requested: configuredModel2 })} \xB7 \u5C1A\u672A\u8C03\u7528`, rows: [] };
+  const usage = inference.usage;
+  const cached2 = inference.cacheStatus === "hit";
+  const shared = inference.cacheStatus === "shared";
+  const restored = inference.restoredRecord === true;
+  const previous = inference.previousQuestion === true;
+  const model = modelEvidence(inference.model);
+  const duration3 = Number.isFinite(inference.elapsedMs) ? `${(inference.elapsedMs / 1e3).toFixed(1)} \u79D2` : "\u8017\u65F6\u672A\u8FD4\u56DE";
+  const tokens = usage && Number.isFinite(usage.totalTokens) ? `${number4(usage.totalTokens)} token` : "\u7528\u91CF\u672A\u8FD4\u56DE";
+  const prefix = restored ? `\u4E0A\u6B21\u8BB0\u5F55 \xB7 ${tokens}` : previous ? `\u4E0A\u6B21\u589E\u5F3A \xB7 ${tokens}` : cached2 ? "\u5DF2\u590D\u7528 \xB7 \u65B0\u589E\u8C03\u7528 0" : shared ? "\u5171\u4EAB\u7ED3\u679C \xB7 \u65B0\u589E\u8C03\u7528 0" : `\u672C\u6B21 ${tokens}`;
+  const rows = [
+    ["\u6A21\u578B", model],
+    ["\u8C03\u7528", restored ? "\u4ECE\u672C\u804A\u5929\u7684\u672C\u5730\u8BB0\u5F55\u6062\u590D\uFF0C\u672C\u6B21\u6CA1\u6709\u8C03\u7528\u6A21\u578B" : previous ? "\u5176\u4ED6\u539F\u6587\u7684\u589E\u5F3A\u8BB0\u5F55\uFF0C\u4E0D\u662F\u5F53\u524D\u65B0\u95EE\u9898\u7684\u7528\u91CF" : cached2 ? "\u672C\u5730\u5019\u9009\u590D\u7528\uFF0C\u6CA1\u6709\u65B0\u589E\u6A21\u578B\u8C03\u7528" : shared ? "\u5171\u7528\u6B63\u5728\u8FDB\u884C\u7684\u751F\u6210\uFF0C\u6CA1\u6709\u91CD\u590D\u53D1\u8D77" : "\u72EC\u7ACB\u589E\u5F3A\u6A21\u578B\u8C03\u7528"],
+    [restored || previous || cached2 || shared ? "\u539F\u59CB\u751F\u6210\u7528\u91CF" : "\u672C\u6B21\u603B\u91CF", tokens],
+    ["\u8F93\u5165", number4(usage?.inputTokens)],
+    ["\u8F93\u51FA", number4(usage?.outputTokens)],
+    ["\u7F13\u5B58\u8F93\u5165\uFF08\u5305\u542B\u5728\u8F93\u5165\u5185\uFF09", number4(usage?.cachedInputTokens)],
+    ["\u63A8\u7406\u8F93\u51FA\uFF08\u5305\u542B\u5728\u8F93\u51FA\u5185\uFF09", number4(usage?.reasoningOutputTokens)],
+    [restored || cached2 || shared ? "\u539F\u59CB\u751F\u6210\u8017\u65F6" : "\u8017\u65F6", duration3]
+  ];
+  if (inference.status) rows.push(["\u72B6\u6001", { cancelled: "\u5DF2\u53D6\u6D88", failed: "\u672A\u5B8C\u6210", completed: "\u5DF2\u5B8C\u6210" }[inference.status] || inference.status]);
+  rows.push(...diagnosticRows(inference, language));
+  return { summary: `${model} \xB7 ${prefix}${cached2 || shared ? "" : ` \xB7 ${duration3}`}`, rows };
+}
+function englishUsage(inference, configuredModel2) {
+  if (!inference) return { summary: modelEvidence({ requested: configuredModel2 }, "en") + " \xB7 No calls yet", rows: [] };
+  const count = (value) => Number.isFinite(value) && value >= 0 ? value.toLocaleString("en-US") : "Not reported";
+  const usage = inference.usage, cached2 = inference.cacheStatus === "hit", shared = inference.cacheStatus === "shared", restored = inference.restoredRecord === true, previous = inference.previousQuestion === true;
+  const model = modelEvidence(inference.model, "en");
+  const duration3 = Number.isFinite(inference.elapsedMs) ? (inference.elapsedMs / 1e3).toFixed(1) + " s" : "Time not reported";
+  const tokens = usage && Number.isFinite(usage.totalTokens) ? count(usage.totalTokens) + " tokens" : "Usage not reported";
+  const prefix = restored ? "Saved record \xB7 " + tokens : previous ? "Earlier question \xB7 " + tokens : cached2 ? "Reused \xB7 0 new calls" : shared ? "Shared result \xB7 0 new calls" : "This call: " + tokens;
+  const rows = [
+    ["Model", model],
+    ["Call", restored ? "Restored from this chat\u2019s local record; no model called now" : previous ? "Usage from a different original, not the current question" : cached2 ? "Local draft reused; no new model call" : shared ? "Shared an in-flight generation; no duplicate call" : "Separate rewrite model call"],
+    [restored || previous || cached2 || shared ? "Original generation usage" : "Total this call", tokens],
+    ["Input", count(usage?.inputTokens)],
+    ["Output", count(usage?.outputTokens)],
+    ["Cached input (included in input)", count(usage?.cachedInputTokens)],
+    ["Reasoning output (included in output)", count(usage?.reasoningOutputTokens)],
+    [restored || cached2 || shared ? "Original generation time" : "Time", duration3]
+  ];
+  if (inference.status) rows.push(["Status", { cancelled: "Cancelled", failed: "Incomplete", completed: "Completed" }[inference.status] || inference.status]);
+  rows.push(...diagnosticRows(inference, "en"));
+  return { summary: model + " \xB7 " + prefix + (cached2 || shared ? "" : " \xB7 " + duration3), rows };
+}
+function createAutoScheduler({ run, clock = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout, delay = 3e3, interval = 8e3 }) {
+  let timer, queued = false, enabled = false, composing2 = false, busy = false, lastEdit = 0, lastCall = -Infinity;
+  function stopTimer() {
+    if (timer !== void 0) clearTimer(timer);
+    timer = void 0;
+  }
+  function arm() {
+    stopTimer();
+    if (!enabled || !queued || composing2 || busy) return;
+    const wait = Math.max(0, lastEdit + delay - clock(), lastCall + interval - clock());
+    timer = setTimer(() => {
+      timer = void 0;
+      if (!enabled || !queued || composing2 || busy) return;
+      queued = false;
+      lastCall = clock();
+      run();
+    }, wait);
+  }
+  return {
+    enable(value) {
+      enabled = !!value;
+      if (!enabled) queued = false;
+      arm();
+    },
+    edit() {
+      queued = true;
+      lastEdit = clock();
+      arm();
+    },
+    composition(value) {
+      composing2 = !!value;
+      if (!composing2 && queued) lastEdit = clock();
+      arm();
+    },
+    busy(value) {
+      busy = !!value;
+      arm();
+    },
+    started() {
+      lastCall = clock();
+      busy = true;
+      queued = false;
+      arm();
+    },
+    cancel() {
+      queued = false;
+      stopTimer();
+    }
+  };
 }
 
 // src/ui/state.mjs
@@ -24757,7 +24943,8 @@ function applyResult(s, token, result) {
 }
 function recordInference(s, inference, original = s.input) {
   if (!inference || typeof inference !== "object") return;
-  s.lastInference = { ...storedInference(inference), restoredRecord: false };
+  const diagnostic = safeDiagnosticRecord(inference);
+  s.lastInference = { ...storedInference(inference), restoredRecord: false, ...diagnostic ? { diagnostic } : {} };
   s.lastInferenceOriginal = typeof original === "string" ? original : null;
   s.storageRevision += 1;
   const id = inference.generationId;
@@ -24938,121 +25125,10 @@ function renderEditorText(element, value, composing2 = false) {
   lastRendered.set(element, value);
 }
 
-// src/ui/usage.mjs
-var number4 = (value) => Number.isFinite(value) && value >= 0 ? value.toLocaleString("en-US") : "\u672A\u8FD4\u56DE";
-function modelEvidence(model = {}, language = "zh-CN") {
-  if (language === "en") {
-    if (model.confirmed) return `${model.confirmed} (service confirmed)`;
-    if (model.runtime) return `${model.runtime} (runtime)`;
-    if (model.requested) return `${model.requested} (configured, unconfirmed)`;
-    return "Model unconfirmed";
-  }
-  if (model.confirmed) return `${model.confirmed}\uFF08\u670D\u52A1\u786E\u8BA4\uFF09`;
-  if (model.runtime) return `${model.runtime}\uFF08\u8FD0\u884C\u65F6\uFF09`;
-  if (model.requested) return `${model.requested}\uFF08\u914D\u7F6E\uFF0C\u672A\u786E\u8BA4\uFF09`;
-  return "\u6A21\u578B\u672A\u786E\u8BA4";
-}
-function usagePresentation(inference, configuredModel2 = "", language = "zh-CN") {
-  if (language === "en") return englishUsage(inference, configuredModel2);
-  if (!inference) return { summary: `${modelEvidence({ requested: configuredModel2 })} \xB7 \u5C1A\u672A\u8C03\u7528`, rows: [] };
-  const usage = inference.usage;
-  const cached2 = inference.cacheStatus === "hit";
-  const shared = inference.cacheStatus === "shared";
-  const restored = inference.restoredRecord === true;
-  const previous = inference.previousQuestion === true;
-  const model = modelEvidence(inference.model);
-  const duration3 = Number.isFinite(inference.elapsedMs) ? `${(inference.elapsedMs / 1e3).toFixed(1)} \u79D2` : "\u8017\u65F6\u672A\u8FD4\u56DE";
-  const tokens = usage && Number.isFinite(usage.totalTokens) ? `${number4(usage.totalTokens)} token` : "\u7528\u91CF\u672A\u8FD4\u56DE";
-  const prefix = restored ? `\u4E0A\u6B21\u8BB0\u5F55 \xB7 ${tokens}` : previous ? `\u4E0A\u6B21\u589E\u5F3A \xB7 ${tokens}` : cached2 ? "\u5DF2\u590D\u7528 \xB7 \u65B0\u589E\u8C03\u7528 0" : shared ? "\u5171\u4EAB\u7ED3\u679C \xB7 \u65B0\u589E\u8C03\u7528 0" : `\u672C\u6B21 ${tokens}`;
-  const rows = [
-    ["\u6A21\u578B", model],
-    ["\u8C03\u7528", restored ? "\u4ECE\u672C\u804A\u5929\u7684\u672C\u5730\u8BB0\u5F55\u6062\u590D\uFF0C\u672C\u6B21\u6CA1\u6709\u8C03\u7528\u6A21\u578B" : previous ? "\u5176\u4ED6\u539F\u6587\u7684\u589E\u5F3A\u8BB0\u5F55\uFF0C\u4E0D\u662F\u5F53\u524D\u65B0\u95EE\u9898\u7684\u7528\u91CF" : cached2 ? "\u672C\u5730\u5019\u9009\u590D\u7528\uFF0C\u6CA1\u6709\u65B0\u589E\u6A21\u578B\u8C03\u7528" : shared ? "\u5171\u7528\u6B63\u5728\u8FDB\u884C\u7684\u751F\u6210\uFF0C\u6CA1\u6709\u91CD\u590D\u53D1\u8D77" : "\u72EC\u7ACB\u589E\u5F3A\u6A21\u578B\u8C03\u7528"],
-    [restored || previous || cached2 || shared ? "\u539F\u59CB\u751F\u6210\u7528\u91CF" : "\u672C\u6B21\u603B\u91CF", tokens],
-    ["\u8F93\u5165", number4(usage?.inputTokens)],
-    ["\u8F93\u51FA", number4(usage?.outputTokens)],
-    ["\u7F13\u5B58\u8F93\u5165\uFF08\u5305\u542B\u5728\u8F93\u5165\u5185\uFF09", number4(usage?.cachedInputTokens)],
-    ["\u63A8\u7406\u8F93\u51FA\uFF08\u5305\u542B\u5728\u8F93\u51FA\u5185\uFF09", number4(usage?.reasoningOutputTokens)],
-    [restored || cached2 || shared ? "\u539F\u59CB\u751F\u6210\u8017\u65F6" : "\u8017\u65F6", duration3]
-  ];
-  if (inference.status) rows.push(["\u72B6\u6001", { cancelled: "\u5DF2\u53D6\u6D88", failed: "\u672A\u5B8C\u6210", completed: "\u5DF2\u5B8C\u6210" }[inference.status] || inference.status]);
-  return { summary: `${model} \xB7 ${prefix}${cached2 || shared ? "" : ` \xB7 ${duration3}`}`, rows };
-}
-function englishUsage(inference, configuredModel2) {
-  if (!inference) return { summary: modelEvidence({ requested: configuredModel2 }, "en") + " \xB7 No calls yet", rows: [] };
-  const count = (value) => Number.isFinite(value) && value >= 0 ? value.toLocaleString("en-US") : "Not reported";
-  const usage = inference.usage, cached2 = inference.cacheStatus === "hit", shared = inference.cacheStatus === "shared", restored = inference.restoredRecord === true, previous = inference.previousQuestion === true;
-  const model = modelEvidence(inference.model, "en");
-  const duration3 = Number.isFinite(inference.elapsedMs) ? (inference.elapsedMs / 1e3).toFixed(1) + " s" : "Time not reported";
-  const tokens = usage && Number.isFinite(usage.totalTokens) ? count(usage.totalTokens) + " tokens" : "Usage not reported";
-  const prefix = restored ? "Saved record \xB7 " + tokens : previous ? "Earlier question \xB7 " + tokens : cached2 ? "Reused \xB7 0 new calls" : shared ? "Shared result \xB7 0 new calls" : "This call: " + tokens;
-  const rows = [
-    ["Model", model],
-    ["Call", restored ? "Restored from this chat\u2019s local record; no model called now" : previous ? "Usage from a different original, not the current question" : cached2 ? "Local draft reused; no new model call" : shared ? "Shared an in-flight generation; no duplicate call" : "Separate rewrite model call"],
-    [restored || previous || cached2 || shared ? "Original generation usage" : "Total this call", tokens],
-    ["Input", count(usage?.inputTokens)],
-    ["Output", count(usage?.outputTokens)],
-    ["Cached input (included in input)", count(usage?.cachedInputTokens)],
-    ["Reasoning output (included in output)", count(usage?.reasoningOutputTokens)],
-    [restored || cached2 || shared ? "Original generation time" : "Time", duration3]
-  ];
-  if (inference.status) rows.push(["Status", { cancelled: "Cancelled", failed: "Incomplete", completed: "Completed" }[inference.status] || inference.status]);
-  return { summary: model + " \xB7 " + prefix + (cached2 || shared ? "" : " \xB7 " + duration3), rows };
-}
-function createAutoScheduler({ run, clock = () => Date.now(), setTimer = setTimeout, clearTimer = clearTimeout, delay = 3e3, interval = 8e3 }) {
-  let timer, queued = false, enabled = false, composing2 = false, busy = false, lastEdit = 0, lastCall = -Infinity;
-  function stopTimer() {
-    if (timer !== void 0) clearTimer(timer);
-    timer = void 0;
-  }
-  function arm() {
-    stopTimer();
-    if (!enabled || !queued || composing2 || busy) return;
-    const wait = Math.max(0, lastEdit + delay - clock(), lastCall + interval - clock());
-    timer = setTimer(() => {
-      timer = void 0;
-      if (!enabled || !queued || composing2 || busy) return;
-      queued = false;
-      lastCall = clock();
-      run();
-    }, wait);
-  }
-  return {
-    enable(value) {
-      enabled = !!value;
-      if (!enabled) queued = false;
-      arm();
-    },
-    edit() {
-      queued = true;
-      lastEdit = clock();
-      arm();
-    },
-    composition(value) {
-      composing2 = !!value;
-      if (!composing2 && queued) lastEdit = clock();
-      arm();
-    },
-    busy(value) {
-      busy = !!value;
-      arm();
-    },
-    started() {
-      lastCall = clock();
-      busy = true;
-      queued = false;
-      arm();
-    },
-    cancel() {
-      queued = false;
-      stopTimer();
-    }
-  };
-}
-
 // src/ui/app.js
 var $ = (id) => document.getElementById(id);
 var elements = Object.fromEntries(["connectionDot", "connectionText", "modelText", "projectName", "scopeName", "contextDetails", "contextCount", "conversationContext", "includeProject", "contextSources", "autoEnhance", "originalInput", "candidateInput", "originalStatus", "originalCount", "candidateStatus", "candidateCount", "enhance", "cancel", "restoreOriginal", "undo", "stageDraft", "clearDraft", "notice", "storageWarning", "storageStatus", "reviewDetails", "reviewSummary", "textDiff", "changes", "assumptions", "workspace", "panelBody", "panelActivity", "collapsePanel", "editorTabs", "originalTab", "candidateTab", "originalPanel", "candidatePanel", "compareToggle"].map((id) => [id, $(id)]));
-for (const id of ["usageDetails", "usageSummary", "usageBreakdown", "regenerate", "contextUpdated", "projectContext", "settingsDetails", "settingsSummary", "themeSelect", "modelSelect", "effortSelect", "modelSelectionNote", "modelCatalogNote", "settingsStorageWarning"]) elements[id] = $(id);
+for (const id of ["usageDetails", "usageSummary", "usageBreakdown", "copyDiagnostic", "regenerate", "contextUpdated", "projectContext", "settingsDetails", "settingsSummary", "themeSelect", "modelSelect", "effortSelect", "modelSelectionNote", "modelCatalogNote", "settingsStorageWarning"]) elements[id] = $(id);
 for (const id of ["openWorkspace", "displayNote", "syncStatus", "refreshContext", "autoSync", "liveContext", "reviewAlert"]) elements[id] = $(id);
 for (const id of ["fixedConstraints", "fixedCount", "fixedDetails", "acknowledgeCandidate", "intentSummary", "intentHints", "inputWarning", "copyOriginal", "copyCandidate", "recoverStored", "reconnect", "draftTarget", "contextBudget", "diagnosticsDetails", "diagnosticsText", "reloadWarning"]) elements[id] = $(id);
 elements.languageSelect = $("languageSelect");
@@ -25345,6 +25421,7 @@ function renderUsage() {
     }
   }
   elements.regenerate.hidden = !state.candidate;
+  elements.copyDiagnostic.hidden = !safeDiagnosticRecord(state.lastInference);
   elements.regenerate.disabled = !backendReady || !state.contextHandle || requestBusy || preparing || stageBusy || !state.input.trim();
 }
 function render({ review = true } = {}) {
@@ -25626,6 +25703,10 @@ async function copyText(text, label) {
     notice("\u65E0\u6CD5\u8BBF\u95EE\u526A\u8D34\u677F\uFF1B\u8BF7\u5728\u5BF9\u5E94\u6587\u5B57\u6846\u4E2D\u5168\u9009\u590D\u5236\u3002\u5B8C\u6574\u539F\u6587\u4ECD\u4FDD\u7559\u3002", true);
   }
 }
+listen(elements.copyDiagnostic, "click", () => {
+  const record2 = safeDiagnosticRecord(state.lastInference);
+  if (record2) void copyText(JSON.stringify({ pluginVersion: VERSION, ...record2 }, null, 2), "\u8131\u654F\u8BCA\u65AD");
+});
 listen(elements.copyOriginal, "click", () => void copyText(state.input, "\u5B8C\u6574\u539F\u6587"));
 listen(elements.copyCandidate, "click", () => void copyText(state.candidate, "\u5B8C\u6574\u5019\u9009"));
 listen(elements.recoverStored, "click", () => {
@@ -25899,7 +25980,7 @@ async function connect({ manual = false } = {}) {
       elements.modelSelect.append(option);
     }
     setUiText(elements.modelCatalogNote, `${unavailablePreference ? "\u4E4B\u524D\u4FDD\u5B58\u7684\u6A21\u578B\u914D\u7F6E\u4E0D\u5728\u5F53\u524D\u53EF\u9009\u8303\u56F4\u5185\uFF0C\u5DF2\u663E\u793A\u9ED8\u8BA4\u914D\u7F6E\uFF1B\u8BF7\u786E\u8BA4\u540E\u518D\u751F\u6210\u3002" : ""}${status.modelCatalogNote || "\u6A21\u578B\u53EF\u9009\u5217\u8868\u4E0D\u4EE3\u8868\u672C\u6B21\u8C03\u7528\u5DF2\u83B7\u670D\u52A1\u786E\u8BA4\u3002"}`, { diagnostic: true });
-    setUiText(elements.modelText, `${status.backend === "openai" ? "API" : "ChatGPT \u767B\u5F55"} \xB7 \u4EC5\u8BB0\u5F55\u589E\u5F3A\u8C03\u7528\uFF0C\u4E0D\u5305\u62EC\u4E3B\u804A\u5929\u548C\u540E\u7EED\u6B63\u5F0F\u4EFB\u52A1\u3002`);
+    setUiText(elements.modelText, `${status.backend === "openai" ? "API" : "\u672C\u673A Codex CLI"} \xB7 \u4EC5\u8BB0\u5F55\u589E\u5F3A\u8C03\u7528\uFF0C\u4E0D\u5305\u62EC\u4E3B\u804A\u5929\u548C\u540E\u7EED\u6B63\u5F0F\u4EFB\u52A1\u3002`);
     if (!bridge.isHost) setUiText(elements.stageDraft, "\u590D\u5236\u5019\u9009\u7A3F");
     notice(backendReady ? unavailablePreference ? "\u4E4B\u524D\u4FDD\u5B58\u7684\u6A21\u578B\u914D\u7F6E\u5F53\u524D\u4E0D\u53EF\u9009\u3002\u8BF7\u5C55\u5F00\u201C\u5916\u89C2\u4E0E\u6A21\u578B\u201D\u786E\u8BA4\u65B0\u914D\u7F6E\uFF0C\u518D\u751F\u6210\u5019\u9009\u3002" : "\u5199\u4E0B\u95EE\u9898\uFF0C\u5148\u751F\u6210\u4E00\u4EFD\u53EF\u5BA1\u9605\u7684\u589E\u5F3A\u7A3F\u3002" : status.message || "\u8BF7\u914D\u7F6E\u589E\u5F3A\u670D\u52A1\u3002\u539F\u6587\u7F16\u8F91\u4E0E\u590D\u539F\u4ECD\u53EF\u4F7F\u7528\u3002", !backendReady);
   } catch (error62) {

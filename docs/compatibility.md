@@ -4,7 +4,7 @@
 
 ## Supported environment
 
-The desktop support target is **Windows with a compatible Codex desktop host**. The latest published release is v1.0.0; this checkout is the unpublished local **v1.0.1-rc.1 candidate**. The candidate addresses Windows npm launcher handling and adds installation preflight. Its publication is on hold pending acceptance in an independent real desktop environment. Offline automated tests, packaged-server checks and a synthetic-host browser harness do not establish real desktop installation or operation. The persistent right-side workflow was previously used in the private v0.7.1 Windows version.
+The desktop support target is **Windows with a compatible Codex desktop host**. The latest published release is v1.0.0; this checkout is the unpublished local **v1.0.1-rc.2 candidate**. The candidate addresses Windows npm launcher handling and adds installation preflight. Its publication is on hold pending acceptance in an independent real desktop environment. Offline automated tests, packaged-server checks and a synthetic-host browser harness do not establish real desktop installation or operation. The persistent right-side workflow was previously used in the private v0.7.1 Windows version.
 
 Required components:
 
@@ -25,6 +25,21 @@ The terminal commands `codex plugin marketplace` and `codex plugin add` must be 
 The panel requests persistent in-app display. The host decides its exact placement, size and lifecycle. A right-side panel was used in the private v0.7.1 development desktop setup; this is not a promise that every host places it on the right, or proof of a real-host v1.0.0 installation.
 
 ## Candidate validation
+
+The following rc.2 results were verified locally on Windows with Node.js 26.3.1. GitHub CI and independent real desktop acceptance were not run. No real model, chat read or chat send was used.
+
+| rc.2 check | Observed result | Boundary |
+| --- | --- | --- |
+| Build and generated package inventory | Passed; 103 runtime content files | No installation into the working desktop |
+| Full offline suite | 225 tests: 223 passed, 2 POSIX-only skipped, 0 failed | Includes retry versus terminal failure, final-error priority, diagnostic privacy and panel request cancellation |
+| Synthetic-host browser | 11 checks passed in an isolated headless Chrome instance | Includes actual UI state to safe diagnostic copy, exact original restore, undo, cross-turn context and unsent adoption; not real Codex desktop |
+| Packaged MCP server smoke | Passed for 1.0.1-rc.2 | No model calls or real chats |
+| Initial browser attempt | Not run: expected Playwright browser binary was absent | Recovered using already-installed Chrome; no browser download or personal profile used |
+| Independent real desktop and friend's runtime cause | Not verified | Publication remains on hold |
+
+The rc.2 changes add classified failure diagnostics, panel-transport cancellation and an explicit read-only diagnostic command. See [Troubleshooting](troubleshooting.md) for the host startup exception and the independent CLI/network boundary. Earlier rc.1 evidence below is historical and is not relabelled as rc.2 installation acceptance.
+
+### Earlier rc.1 validation
 
 The following results are from **local Windows validation of v1.0.1-rc.1**. They are not GitHub CI results or evidence of a real desktop installation. GitHub CI was **not rerun** for this candidate.
 
@@ -88,6 +103,8 @@ The host's draft interface targets the **currently active chat** and does not le
 
 ## Data and resource boundaries
 
+The rc.2 diagnostic fields are a small fixed record attached to the latest call, with no new history or persistent diagnostic cache. Raw CLI output remains bounded; safe copies use an allowlist. The explicit diagnostic command runs finite probes (30-second probe budget plus cleanup, at most 128 KiB retained output per probe) and adds no watcher or permanent process. These are code limits, not measured peak RAM; the pre-existing Codex child processes still dominate potential transient cost.
+
 - Host-local storage can contain original text, rewrites, undo history, standing instructions, supplemental context and model-usage metadata. Preferences are stored separately. The plugin does not encrypt that storage.
 - Each enhancement sends the selected text and relevant context to the configured model service through Codex. Local rendering and local storage do not make inference offline.
 - Temporary files are used for the enhancement instruction/schema and returned output. Cleanup follows the subprocess lifecycle. If the process exit cannot be confirmed, temporary output may remain for that failure; the panel pauses new related requests and asks you to save your text and reload.
@@ -100,6 +117,8 @@ The host's draft interface targets the **currently active chat** and does not le
 - No telemetry or performance measurement should be interpreted as proof that all future model responses are correct, all resources are released immediately, or long-running memory growth is impossible.
 
 ## Models and usage
+
+Enhancement starts a separate local `codex exec` process with an explicit `--model` and `--ignore-user-config`; it inherits environment variables and that CLI environment’s authentication, but does not automatically reuse the active desktop chat’s model, provider configuration or every desktop proxy setting. Model discovery currently uses a separately started app-server with the ordinary configuration path and requests the OpenAI model directory; a listed model is not proof that the isolated generation path has identical connectivity. Configuration isolation remains in place so user tool/MCP/instruction settings are not silently enabled in the editor.
 
 Model availability is determined by the signed-in Codex environment. A listed model is not evidence that every model/effort combination has been tested. The selected enhancer model is separate from the main chat's model.
 
@@ -123,7 +142,7 @@ Internal source layout, test fixtures and build artifacts are not a separate sta
 
 ## 中文要点
 
-- 最新正式版仍为 v1.0.0；当前 v1.0.1-rc.1 是未发布的本地候选版，修复 Windows npm Codex 启动入口并新增安装预检。首发支持目标仍是兼容的 Windows Codex 桌面环境；真实独立桌面验收未完成，正式发布暂缓。旧私有 v0.7.1 右侧使用方式保留，不承诺其他平台或宿主可用。
+- 最新正式版仍为 v1.0.0；当前 v1.0.1-rc.2 是未发布的本地候选版，保留 Windows npm 启动与安装预检修复，并补充失败分类、面板通信取消和脱敏诊断。首次启动宿主异常未宣称修复，朋友的具体超时原因仍待其本机诊断。首发支持目标仍是兼容的 Windows Codex 桌面环境；真实独立桌面验收未完成，正式发布暂缓。旧私有 v0.7.1 右侧使用方式保留，不承诺其他平台或宿主可用。
 - 本地 Windows 已完成构建、离线包冒烟检查、10 项模拟宿主浏览器检查；`node --test` 共 196 项，194 通过、2 项 POSIX 专用跳过、0 失败。实际模型调用和聊天读写均为 0，这次未重跑 GitHub CI，不等于真实桌面验收。
 - 候选包先运行 `node scripts/install.mjs --check`，需要 JSON 可加 `--json`；预构建 ZIP 不需 `npm install`。预检不安装、不注册、不调用模型；返回成功不代表已登录或通过真实桌面验收。安装本身不要求模型登录，生成增强稿才需要。没有独立环境时不动现有插件与草稿。
 - 仅设置 `CODEX_HOME` 或使用配置 profile 不足以证明桌面存储隔离。真实官方 npm Codex 0.173.0 在 PATH 无原生 Codex、无手工入口覆盖时已通过启动与所需 CLI 参数检查；这不是模型调用或桌面验收。

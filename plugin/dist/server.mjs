@@ -27676,7 +27676,7 @@ var require_dist = __commonJS({
 });
 
 // src/version.mjs
-var VERSION = "1.0.1-rc.1";
+var VERSION = "1.0.1-rc.2";
 
 // node_modules/zod/v3/helpers/util.js
 var util;
@@ -38778,12 +38778,41 @@ function codexArgs({ model, effort, schemaFile, outputFile, instructionsFile, le
   args.push("--output-schema", schemaFile, "--output-last-message", outputFile, "--json", "-");
   return args;
 }
-function codexFailureMessage(errorText) {
-  if (/unsupported (?:value|parameter)|invalid (?:value|parameter)|not supported with|reasoning.*(?:supported|invalid)|invalid.*reasoning/i.test(errorText)) {
-    return "\u589E\u5F3A\u6A21\u578B\u914D\u7F6E\u4E0D\u53D7\u652F\u6301\uFF0C\u8BF7\u68C0\u67E5\u6A21\u578B\u540D\u79F0\u548C\u63A8\u7406\u5F3A\u5EA6\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\u3002";
-  }
-  if (/auth|login|401|403/i.test(errorText)) return "Codex \u767B\u5F55\u6216\u6A21\u578B\u6743\u9650\u4E0D\u53EF\u7528\uFF0C\u8BF7\u5148\u767B\u5F55\u540E\u91CD\u8BD5\u3002";
-  return "\u6A21\u578B\u8C03\u7528\u672A\u5B8C\u6210\uFF0C\u8BF7\u68C0\u67E5 Codex \u767B\u5F55\u548C\u7F51\u7EDC\u540E\u91CD\u8BD5\u3002";
+function classifyCodexFailure(errorText = "") {
+  if (/unexpected argument|unrecognized (?:option|argument)|unknown (?:option|flag)/i.test(errorText)) return "cli-incompatible";
+  if (/proxy authentication|proxy.*(?:failed|error|refused|unreachable)|HTTP[^\n]*\b407\b/i.test(errorText)) return "proxy";
+  if (/certificate|unknown issuer|invalid peer certificate|tls handshake|ssl (?:error|handshake)/i.test(errorText)) return "tls";
+  if (/rate.?limit|too many requests|\b429\b|quota|usage limit|insufficient_quota/i.test(errorText)) return "rate-limit";
+  if (/model[^\n]*(?:not found|does not exist|not available|do not have access|not supported)|unsupported model/i.test(errorText)) return "model-unavailable";
+  if (/unsupported (?:value|parameter)|invalid (?:value|parameter)|not supported with|reasoning.*(?:supported|invalid)|invalid.*reasoning/i.test(errorText)) return "model-config";
+  if (/authentication|unauthorized|forbidden|login|logged out|not logged in|\b401\b|\b403\b|expired[^\n]*token|invalid[^\n]*(?:api key|token)/i.test(errorText)) return "authentication";
+  if (/reconnect|connection[^\n]*(?:reset|refused|closed|failed|timeout|timed out)|connect(?:ion)? error|error sending request|network|websocket|stream disconnected|dns|name resolution|os error (?:10060|10061|11001)/i.test(errorText)) return "network";
+  return "unknown";
+}
+var failureMessages = {
+  "cli-incompatible": "\u672C\u673A Codex CLI \u4E0D\u652F\u6301\u589E\u5F3A\u6240\u9700\u53C2\u6570\uFF0C\u8BF7\u68C0\u67E5 CLI \u7248\u672C\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\u3002",
+  "proxy": "Codex \u62A5\u544A\u4EE3\u7406\u8FDE\u63A5\u5F02\u5E38\uFF1B\u8BF7\u68C0\u67E5\u72EC\u7ACB CLI \u8FDB\u7A0B\u53EF\u7528\u7684\u4EE3\u7406\u8BBE\u7F6E\uFF0C\u539F\u6587\u5DF2\u4FDD\u7559\u3002",
+  "tls": "Codex \u62A5\u544A TLS \u6216\u8BC1\u4E66\u8FDE\u63A5\u5F02\u5E38\uFF1B\u8BF7\u68C0\u67E5\u4EE3\u7406\u53CA\u8BC1\u4E66\u914D\u7F6E\uFF0C\u539F\u6587\u5DF2\u4FDD\u7559\u3002",
+  "rate-limit": "Codex \u62A5\u544A\u7528\u91CF\u6216\u8BF7\u6C42\u9891\u7387\u9650\u5236\uFF1B\u8BF7\u68C0\u67E5\u5F53\u524D\u8D26\u53F7\u989D\u5EA6\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002\u539F\u6587\u5DF2\u4FDD\u7559\u3002",
+  "model-unavailable": "\u6240\u9009\u589E\u5F3A\u6A21\u578B\u4E0D\u53EF\u7528\u6216\u5F53\u524D\u8D26\u53F7\u65E0\u6743\u4F7F\u7528\uFF1B\u8BF7\u68C0\u67E5\u9762\u677F\u4E2D\u7684\u6A21\u578B\u9009\u62E9\uFF0C\u539F\u6587\u5DF2\u4FDD\u7559\u3002",
+  "model-config": "\u589E\u5F3A\u6A21\u578B\u914D\u7F6E\u4E0D\u53D7\u652F\u6301\uFF0C\u8BF7\u68C0\u67E5\u6A21\u578B\u540D\u79F0\u548C\u63A8\u7406\u5F3A\u5EA6\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\u3002",
+  "authentication": "Codex \u767B\u5F55\u6216\u6A21\u578B\u6743\u9650\u4E0D\u53EF\u7528\uFF0C\u8BF7\u5148\u767B\u5F55\u540E\u91CD\u8BD5\u3002",
+  "network": "Codex \u62A5\u544A\u7F51\u7EDC\u8FDE\u63A5\u6216\u91CD\u8FDE\u5F02\u5E38\uFF1B\u4E3B\u804A\u5929\u4E0E\u72EC\u7ACB\u589E\u5F3A\u8FDB\u7A0B\u7684\u8FDE\u63A5\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u540C\uFF0C\u539F\u6587\u5DF2\u4FDD\u7559\u3002",
+  "unknown": "\u6A21\u578B\u8C03\u7528\u672A\u5B8C\u6210\uFF0C\u8BF7\u68C0\u67E5 Codex \u767B\u5F55\u548C\u7F51\u7EDC\u540E\u91CD\u8BD5\u3002"
+};
+function codexFailure(errorText, { timedOut = false, classification = classifyCodexFailure(errorText) } = {}) {
+  const code = timedOut ? "CODEX_TIMEOUT" : "CODEX_" + classification.replaceAll("-", "_").toUpperCase();
+  const message = timedOut ? (classification === "unknown" ? "\u589E\u5F3A\u8D85\u65F6\uFF0C\u5C1A\u672A\u83B7\u5F97\u5B8C\u6574\u7ED3\u679C\uFF1B\u65E0\u6CD5\u4EC5\u51ED\u8D85\u65F6\u786E\u5B9A\u662F\u7F51\u7EDC\u3001\u6A21\u578B\u7B49\u5F85\u8FD8\u662F\u672C\u673A\u542F\u52A8\u95EE\u9898\u3002" : "\u589E\u5F3A\u8D85\u65F6\uFF1B" + failureMessages[classification]) + "\u5DF2\u8BF7\u6C42\u505C\u6B62\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u7528\u91CF\u53EF\u80FD\u5C1A\u672A\u8FD4\u56DE\u3002" : failureMessages[classification];
+  return Object.assign(new Error(message), { code });
+}
+function proxyEnvironmentPresence(env = process.env) {
+  const present = (name) => Object.entries(env).some(([key, value]) => key.toLowerCase() === name && typeof value === "string" && value.trim().length > 0);
+  return {
+    httpsProxyPresent: present("https_proxy"),
+    httpProxyPresent: present("http_proxy"),
+    allProxyPresent: present("all_proxy"),
+    noProxyPresent: present("no_proxy")
+  };
 }
 async function codexGenerate(prompt, {
   binary,
@@ -38801,12 +38830,28 @@ async function codexGenerate(prompt, {
   const temp = await mkdtemp(join2(tmpdir3(), "research-prompt-preview-"));
   const schemaFile = join2(temp, "response.schema.json"), outputFile = join2(temp, "response.json"), instructionsFile = join2(temp, "editor.md");
   const telemetry = createCodexTelemetry(model);
+  const diagnostic = {
+    version: 1,
+    phase: "preparing",
+    launcher: "unknown",
+    timeoutMs,
+    eventCount: 0,
+    retryObserved: false,
+    classification: "unknown",
+    code: null,
+    exitCode: null,
+    configMode: "isolated-user-config",
+    authSource: "inherited-codex-home",
+    proxyEnvironment: proxyEnvironmentPresence(),
+    inputBytes: Buffer.byteLength(prompt, "utf8")
+  };
   const inference = () => ({
     backend: "codex",
     ...telemetry.snapshot(),
     elapsedMs: Date.now() - started,
     requestedEffort: effort,
-    mode: lean ? "lean" : "baseline"
+    mode: lean ? "lean" : "baseline",
+    diagnostic: { ...diagnostic }
   });
   let lifecycle, exitUnconfirmed = false;
   try {
@@ -38814,16 +38859,19 @@ async function codexGenerate(prompt, {
     const args = codexArgs({ model, effort, schemaFile, outputFile, instructionsFile, lean });
     await new Promise((ok, fail2) => {
       if (signal?.aborted) return fail2(new Error("\u5DF2\u53D6\u6D88\u589E\u5F3A\uFF1B\u7528\u91CF\u53EF\u80FD\u5C1A\u672A\u8FD4\u56DE\u3002"));
+      diagnostic.phase = "starting-cli";
       const command = resolveCodexForSpawn({ binary, spawnProcess, resolveCommand });
+      diagnostic.launcher = ["native", "npm"].includes(command.kind) ? command.kind : spawnProcess !== spawn5 ? "injected" : "unknown";
       const child = spawnProcess(command.command, [...command.argsPrefix, ...args], { cwd: temp, windowsHide: true, shell: false, stdio: ["pipe", "pipe", "pipe"], env: process.env });
       lifecycle = watchProcess(child);
       child.stdout.setEncoding("utf8");
       child.stderr.setEncoding("utf8");
-      let errorText = "", settled = false, forcedError = null, stopping = false;
+      let errorText = "", settled = false, forcedError = null, stopping = false, terminalTimer;
       const finish = (error62) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        clearTimeout(terminalTimer);
         signal?.removeEventListener("abort", abort);
         error62 ? fail2(error62) : ok();
       };
@@ -38831,10 +38879,11 @@ async function codexGenerate(prompt, {
         if (stopping || settled) return;
         stopping = true;
         forcedError = error62;
+        clearTimeout(terminalTimer);
         lifecycle.terminate({ timeoutMs: terminateTimeoutMs }).then(() => finish(error62), finish);
       };
       const abort = () => stop(new Error("\u5DF2\u53D6\u6D88\u589E\u5F3A\uFF1B\u7528\u91CF\u53EF\u80FD\u5C1A\u672A\u8FD4\u56DE\u3002"));
-      const timer = setTimeout(() => stop(new Error("\u589E\u5F3A\u8D85\u65F6\uFF0C\u5DF2\u8BF7\u6C42\u505C\u6B62\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u7528\u91CF\u53EF\u80FD\u5C1A\u672A\u8FD4\u56DE\u3002")), timeoutMs);
+      const timer = setTimeout(() => stop(forcedError || codexFailure(errorText, { timedOut: true, classification: diagnostic.classification })), timeoutMs);
       signal?.addEventListener("abort", abort, { once: true });
       const eventLine = (line) => {
         if (stopping || settled) return;
@@ -38844,19 +38893,43 @@ async function codexGenerate(prompt, {
         } catch {
           return;
         }
+        diagnostic.eventCount = Math.min(diagnostic.eventCount + 1, Number.MAX_SAFE_INTEGER);
         telemetry.event(event);
+        if (event.type === "thread.started") diagnostic.phase = "session-started";
+        if (event.type === "turn.started") diagnostic.phase = "turn-started";
+        if (["item.started", "item.updated", "item.completed"].includes(event.type)) diagnostic.phase = "receiving-output";
+        if (event.type === "turn.completed") diagnostic.phase = "turn-completed";
         if (event.item?.type && !["agent_message", "reasoning"].includes(event.item.type)) stop(new Error("\u589E\u5F3A\u4F1A\u8BDD\u5C1D\u8BD5\u4F7F\u7528\u5DE5\u5177\uFF0C\u5DF2\u505C\u6B62\u3002\u539F\u6587\u672A\u53D1\u9001\u5230\u5DE5\u4F5C\u5BF9\u8BDD\u3002"));
-        if (event.type === "error" || event.type === "turn.failed") errorText = JSON.stringify(event.error || event).slice(-3e3);
+        if (event.type === "error" || event.type === "turn.failed") {
+          const currentErrorText = JSON.stringify(event.error ?? event.message ?? event);
+          errorText = (errorText + "\n" + currentErrorText).slice(-6e3);
+          diagnostic.retryObserved ||= /reconnect|retry(?:ing)?|stream disconnected/i.test(currentErrorText);
+          if (!forcedError) {
+            const currentClassification = classifyCodexFailure(currentErrorText);
+            const classification = currentClassification !== "unknown" ? currentClassification : diagnostic.classification !== "unknown" ? diagnostic.classification : classifyCodexFailure(errorText);
+            diagnostic.classification = classification;
+            if (event.type === "turn.failed") {
+              forcedError = codexFailure(currentErrorText, { classification });
+              terminalTimer = setTimeout(() => stop(forcedError), 150);
+            }
+          }
+        }
       };
       const lines = createBoundedLines(eventLine);
       child.on("error", (e) => {
-        const error62 = new Error(e.code === "ENOENT" ? "\u672A\u627E\u5230 Codex \u547D\u4EE4\u884C\uFF0C\u8BF7\u8BBE\u7F6E PROMPT_CODEX_BIN\u3002" : "\u65E0\u6CD5\u542F\u52A8\u589E\u5F3A\u6A21\u578B\u3002");
+        const error62 = Object.assign(new Error(e.code === "ENOENT" ? "\u672A\u627E\u5230 Codex \u547D\u4EE4\u884C\uFF0C\u8BF7\u8BBE\u7F6E PROMPT_CODEX_BIN\u3002" : "\u65E0\u6CD5\u542F\u52A8\u589E\u5F3A\u6A21\u578B\u3002"), { code: e.code === "ENOENT" ? "CODEX_NOT_FOUND" : "CODEX_START_FAILED" });
         if (lifecycle.isClosed()) finish(error62);
         else stop(error62);
       });
       child.stderr.on("data", (x) => {
         errorText = (errorText + x).slice(-6e3);
         telemetry.stderr(x);
+        if (!forcedError) {
+          const currentClassification = classifyCodexFailure(x);
+          if (currentClassification !== "unknown") diagnostic.classification = currentClassification;
+          else if (diagnostic.classification === "unknown") diagnostic.classification = classifyCodexFailure(errorText);
+        }
+        diagnostic.retryObserved ||= /reconnect|retry(?:ing)?|stream disconnected/i.test(errorText);
       });
       child.stdout.on("data", (x) => {
         if (!stopping && !settled) {
@@ -38868,15 +38941,10 @@ async function codexGenerate(prompt, {
         }
       });
       child.on("close", (code) => {
+        diagnostic.exitCode = Number.isInteger(code) ? code : null;
         if (stopping || settled) return;
         lines.end();
-        if (code !== 0 && typeof onDiagnostic === "function") {
-          try {
-            onDiagnostic({ exitCode: code, stderr: errorText.replace(/Bearer\s+\S+/gi, "Bearer [redacted]").replace(/\b(?:sk-|sk_)[A-Za-z0-9_-]+/g, "[redacted]") });
-          } catch {
-          }
-        }
-        finish(forcedError || (code === 0 ? null : new Error(codexFailureMessage(errorText))));
+        finish(forcedError || (code === 0 ? null : codexFailure(errorText, { classification: diagnostic.classification })));
       });
       child.stdin.on("error", () => {
       });
@@ -38886,12 +38954,33 @@ ${prompt}` : `${ENHANCER_INSTRUCTIONS}
 \u5F85\u7F16\u8F91\u6570\u636E JSON\uFF1A
 ${prompt}`);
     });
-    return { draft: validateOutput(JSON.parse(await readBoundedOutput(outputFile))), inference: inference() };
+    diagnostic.phase = "reading-output";
+    let output2;
+    try {
+      output2 = await readBoundedOutput(outputFile);
+    } catch (error62) {
+      if (error62.code) throw Object.assign(new Error("Codex \u672A\u63D0\u4F9B\u53EF\u8BFB\u53D6\u7684\u589E\u5F3A\u7ED3\u679C\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u91CD\u8BD5\u3002"), { code: "CODEX_OUTPUT_MISSING" });
+      throw error62;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(output2);
+    } catch {
+      throw Object.assign(new Error("Codex \u8FD4\u56DE\u7684\u589E\u5F3A\u7ED3\u679C\u683C\u5F0F\u65E0\u6548\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u91CD\u8BD5\u3002"), { code: "CODEX_OUTPUT_INVALID" });
+    }
+    return { draft: validateOutput(parsed), inference: inference() };
   } catch (error62) {
     exitUnconfirmed = error62.code === "PROCESS_EXIT_UNCONFIRMED";
+    diagnostic.code = typeof error62.code === "string" ? error62.code : null;
     error62.inference = inference();
     throw error62;
   } finally {
+    if (typeof onDiagnostic === "function") {
+      try {
+        onDiagnostic({ ...diagnostic, elapsedMs: Date.now() - started });
+      } catch {
+      }
+    }
     const real = resolve(temp), base = resolve(tmpdir3()) + sep2;
     const cleanup = () => real.startsWith(base) && basename2(real).startsWith("research-prompt-preview-") ? rm(real, { recursive: true, force: true }).catch(() => {
     }) : Promise.resolve();

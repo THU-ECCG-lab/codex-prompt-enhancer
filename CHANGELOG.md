@@ -2,6 +2,19 @@
 
 Version numbers apply to the public distribution of Codex Prompt Enhancer. Published release assets are versioned; fixes are delivered in a new release.
 
+## 1.0.1-rc.2 — Local candidate, not published
+
+- Keep the Windows native/npm launcher fix and preflight from rc.1.
+- Preserve structured CLI failure evidence when the 90-second generation deadline expires; distinguish network/reconnect, proxy, TLS, authentication, model availability/settings, rate limits and incompatible CLI arguments. Signals are not proof of a unique root cause.
+- Stop on terminal CLI turn failure instead of waiting for the full deadline; keep recoverable reconnect events retryable. Bound diagnostics and omit raw logs, prompts, secrets and paths.
+- Cancel the affected request when the panel loses its backend response, distinguishing a host transport timeout from a model-generation timeout. Preserve exact original text, undo, cross-turn context and manual draft adoption.
+- Add an explicit redacted CLI/environment diagnostic command and a panel copy-diagnostics control; clarify that enhancement uses a separate local CLI and explicit model with isolated user configuration. No third-party API or permanent service is added.
+- Document the desktop main-process local-host exception and normal exit/relaunch guidance. The host exception is not claimed fixed by this plugin.
+
+Local rc.2 validation passed: 225 offline tests (223 passed, 2 POSIX-only skipped), 11 synthetic-host browser checks and the offline packaged MCP smoke. See [scope and limitations](docs/compatibility.md#candidate-validation).
+
+Independent real desktop acceptance and the friend's exact runtime root cause remain unverified. No publication or installation into the working environment is authorized by these offline checks.
+
 ## 1.0.1-rc.1 — Local candidate, not published
 
 The latest published release remains **1.0.0**. This candidate is being prepared locally. Publication of the fix is on hold until the [independent real desktop acceptance checklist](docs/desktop-acceptance.md) is completed. Automated, packaged-server or synthetic-host tests do not satisfy that gate.

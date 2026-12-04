@@ -1,3 +1,4 @@
+import { VERSION } from '../version.mjs';
 import { createBridge } from './bridge.js';
 import {createUiTranslator,applyStaticTranslations} from './i18n.mjs';
 import { createDraftPersistence, retainScope, countCharacters, createLifecycle } from './retention.mjs';
@@ -7,12 +8,12 @@ import { adoptReviewedDraft } from './adoption.mjs';
 import { syncPresentation } from './sync-status.mjs';
 import { commitEditorText, renderEditorText } from './editor-input.mjs';
 import { createState, editInput, editCandidate, editContext, editManualContext, effectiveConversation, bindContext, acceptInitialPrompt, setModelConfig, beginRequest, cancelRequest, applyResult, recordInference, restoreOriginal, undo, clearDraft, serializeState, hydrateState, diffText } from './state.mjs';
-import { usagePresentation, createAutoScheduler } from './usage.mjs';
+import { usagePresentation, createAutoScheduler, safeDiagnosticRecord } from './usage.mjs';
 import { PREFERENCES_KEY, LANGUAGE_KEY, normalizeLanguage, readPreferences, normalizeTheme, resolveTheme, modelOptionsFromStatus, selectModelConfig } from './preferences.mjs';
 
 const $ = id => document.getElementById(id);
 const elements = Object.fromEntries(['connectionDot','connectionText','modelText','projectName','scopeName','contextDetails','contextCount','conversationContext','includeProject','contextSources','autoEnhance','originalInput','candidateInput','originalStatus','originalCount','candidateStatus','candidateCount','enhance','cancel','restoreOriginal','undo','stageDraft','clearDraft','notice','storageWarning','storageStatus','reviewDetails','reviewSummary','textDiff','changes','assumptions','workspace','panelBody','panelActivity','collapsePanel','editorTabs','originalTab','candidateTab','originalPanel','candidatePanel','compareToggle'].map(id => [id, $(id)]));
-for (const id of ['usageDetails','usageSummary','usageBreakdown','regenerate','contextUpdated','projectContext','settingsDetails','settingsSummary','themeSelect','modelSelect','effortSelect','modelSelectionNote','modelCatalogNote','settingsStorageWarning']) elements[id] = $(id);
+for (const id of ['usageDetails','usageSummary','usageBreakdown','copyDiagnostic','regenerate','contextUpdated','projectContext','settingsDetails','settingsSummary','themeSelect','modelSelect','effortSelect','modelSelectionNote','modelCatalogNote','settingsStorageWarning']) elements[id] = $(id);
 for (const id of ['openWorkspace','displayNote','syncStatus','refreshContext','autoSync','liveContext','reviewAlert']) elements[id] = $(id);
 for (const id of ['fixedConstraints','fixedCount','fixedDetails','acknowledgeCandidate','intentSummary','intentHints','inputWarning','copyOriginal','copyCandidate','recoverStored','reconnect','draftTarget','contextBudget','diagnosticsDetails','diagnosticsText','reloadWarning']) elements[id] = $(id);
 elements.languageSelect = $('languageSelect');
@@ -237,6 +238,7 @@ function renderUsage() {
   }
   }
   elements.regenerate.hidden = !state.candidate;
+  elements.copyDiagnostic.hidden = !safeDiagnosticRecord(state.lastInference);
   elements.regenerate.disabled = !backendReady || !state.contextHandle || requestBusy || preparing || stageBusy || !state.input.trim();
 }
 function render({ review = true } = {}) {
@@ -444,6 +446,10 @@ async function copyText(text, label) {
   try { await navigator.clipboard.writeText(text); notice(label + '已复制，未发送。'); }
   catch { notice('无法访问剪贴板；请在对应文字框中全选复制。完整原文仍保留。',true); }
 }
+listen(elements.copyDiagnostic,'click',()=>{
+  const record=safeDiagnosticRecord(state.lastInference);
+  if(record)void copyText(JSON.stringify({pluginVersion:VERSION,...record},null,2),'脱敏诊断');
+});
 listen(elements.copyOriginal,'click',()=>void copyText(state.input,'完整原文'));
 listen(elements.copyCandidate,'click',()=>void copyText(state.candidate,'完整候选'));
 listen(elements.recoverStored,'click',()=>{
@@ -562,7 +568,7 @@ async function connect({manual=false} = {}) {
   for (const model of modelOptions) { const option = document.createElement('option'); option.value = model.id; option.textContent = `${model.label}${model.availability === 'configured' ? t('（配置，待验证）') : ''}`; elements.modelSelect.append(option); }
   if (!modelOptions.length) { const option = document.createElement('option'); option.value=''; option.textContent=t('未取得可选模型'); elements.modelSelect.append(option); }
   setUiText(elements.modelCatalogNote, `${unavailablePreference ? '之前保存的模型配置不在当前可选范围内，已显示默认配置；请确认后再生成。' : ''}${status.modelCatalogNote || '模型可选列表不代表本次调用已获服务确认。'}`, {diagnostic:true});
-  setUiText(elements.modelText, `${status.backend === 'openai' ? 'API' : 'ChatGPT 登录'} · 仅记录增强调用，不包括主聊天和后续正式任务。`);
+  setUiText(elements.modelText, `${status.backend === 'openai' ? 'API' : '本机 Codex CLI'} · 仅记录增强调用，不包括主聊天和后续正式任务。`);
   if (!bridge.isHost) setUiText(elements.stageDraft, '复制候选稿');
   notice(backendReady ? unavailablePreference ? '之前保存的模型配置当前不可选。请展开“外观与模型”确认新配置，再生成候选。' : '写下问题，先生成一份可审阅的增强稿。' : status.message || '请配置增强服务。原文编辑与复原仍可使用。', !backendReady);
   } catch (error) {

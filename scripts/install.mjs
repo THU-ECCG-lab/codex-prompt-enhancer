@@ -95,7 +95,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
       console.log(formatPreflight(result.report));
       if(result.outcome==='checked')console.log('Read-only check finished. No marketplace or plugin was changed. CODEX_HOME was inherited unchanged.');
       if(result.outcome==='already-installed')console.log('This version is already installed. Nothing was overwritten.');
-      if(result.outcome==='installed')console.log('Installed and verified v'+result.version+'. Save drafts, fully quit and reopen the intended Codex desktop, then open the prompt enhancer panel.');
+      if(result.outcome==='installed')console.log('Installed and verified v'+result.version+'. Save drafts, fully quit the intended Codex desktop, wait for that instance to finish exiting, then reopen it and open the prompt enhancer panel. Avoid rapid relaunches; do not force-kill shared processes or clear state.');
     }
     process.exitCode=result.ok?0:1;
   }catch(error){

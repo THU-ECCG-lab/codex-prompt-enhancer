@@ -13,7 +13,7 @@ const origin='http://127.0.0.1:'+port;
 const panel=await readFile(new URL('../dist/panel.html',import.meta.url),'utf8');
 const threadId='00000000-0000-4000-8000-000000000061';
 let generations=0,refreshes=0,reads=0,restarts=0,lastConfiguration=null,lastPayload=null;
-let messageVersion=0,readDelay=0,failReads=false,failStatus=true,failExit=false;
+let messageVersion=0,readDelay=0,failReads=false,failStatus=true,failExit=false,failGeneration=false;
 let capturedAt=new Date().toISOString();
 const recentText=()=>messageVersion
   ? '用户：这一轮只比较两种分类方法，不修改文件。\n助手：已确认只比较，不修改文件。\n对话更新编号：'+messageVersion
@@ -37,6 +37,7 @@ const makeEnhancer=()=>createEnhancer({
   generate:async(payload,{signal,model,effort})=>{
     const parsed=JSON.parse(payload);
     generations++;lastConfiguration={model,effort};lastPayload=parsed;
+    if(failGeneration){failGeneration=false;throw Object.assign(new Error('增强超时；Codex 报告网络连接或重连异常；主聊天与独立增强进程的连接设置可能不同，原文已保留。已请求停止；原文已保留，用量可能尚未返回。'),{code:'CODEX_TIMEOUT',inference:{model:{requested:model},elapsedMs:90000,usage:null,diagnostic:{version:1,code:'CODEX_TIMEOUT',phase:'turn-started',classification:'network',launcher:'injected',retryObserved:true,eventCount:2,inputBytes:120,timeoutMs:90000,configMode:'isolated-user-config',stderr:'PRIVATE-DO-NOT-COPY'}}});}
     await new Promise((resolve,reject)=>{
       const timer=setTimeout(resolve,900);
       signal?.addEventListener('abort',()=>{clearTimeout(timer);reject(new Error('已取消增强；用量未知。'));},{once:true});
@@ -137,6 +138,7 @@ createServer(async(req,res)=>{
   const url=new URL(req.url,origin);
   res.setHeader('Cache-Control','no-store');
   const json=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));};
+  if(req.method==='POST' && url.pathname==='/fixture/failGeneration'){failGeneration=true;json({enabled:true});return;}
   if(req.method==='POST' && url.pathname==='/fixture/fatal'){failExit=true;json({enabled:true});return;}
   if(req.method==='POST' && url.pathname==='/fixture/slowRead'){readDelay=readDelay?0:2500;json({enabled:!!readDelay});return;}
   if(req.method==='POST' && url.pathname==='/fixture/failReads'){failReads=!failReads;json({enabled:failReads});return;}
