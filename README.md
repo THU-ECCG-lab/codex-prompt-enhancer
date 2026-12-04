@@ -71,6 +71,10 @@ codex plugin add research-prompt-preview@codex-prompt-enhancer
 
 Then restart the desktop app as above. Node.js and Codex are separate prerequisites and are not included in the ZIP. GitHub's automatically generated **Source code** archives are source snapshots; use the named prebuilt plugin asset for this installation path.
 
+### Upgrade an existing installation
+
+You normally do not need to uninstall the plugin first. Read the [upgrade guide](docs/upgrading.md#english) before changing a pinned Git tag, a ZIP path or a private source. It covers backups, source conflicts and unverified draft migration. **v1.0.0 remains the latest public Release; the repair candidate is not published.**
+
 **Upgrading from a private/local marketplace:** copy important original text, rewrites and standing instructions first. Disable the old private-marketplace copy before enabling the public copy. Do not enable both copies together. A changed marketplace can change the host's storage scope, so automatic migration of previous drafts is not guaranteed. Existing open panels also need to be reloaded after an upgrade.
 
 ## Windows startup error dialog
