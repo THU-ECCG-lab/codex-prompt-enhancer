@@ -1,72 +1,30 @@
 # Codex Prompt Enhancer
 
-[简体中文](README.zh-CN.md) · [Examples](docs/examples.md) · [Compatibility](docs/compatibility.md) · [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases)
+[简体中文](README.zh-CN.md) · [Install](docs/installation.md#english) · [Upgrade](docs/upgrading.md#english) · [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases)
 
 **Rewrite your question with context. Review it before you send.**
 
-Codex Prompt Enhancer is a plugin for supported Codex desktop clients. It provides a persistent in-app panel for turning your original question into an editable draft while you continue working in the main chat. It preserves your original text, offers restore and undo, and adds the result to a draft only when you choose. **You still send the message yourself.**
+Codex Prompt Enhancer provides a persistent in-app panel for supported Codex desktop clients. Keep working in the main chat while turning your original question into an editable draft. Review, restore or undo, then adopt it when ready. **You still send the message yourself.**
 
-**Stable Latest: v1.0.0. Testing Pre-release: [v1.0.1-rc.3](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.1-rc.3).** RC addresses Windows Codex launcher handling, installation preflight, failure diagnostics and model labels. Independent real-desktop acceptance is not complete; stable v1.0.1 remains on hold, and RC does not claim to fix the desktop startup exception. Windows is the initial support target. This is an independent project, not an official OpenAI or Tencent plugin.
+**Current stable release: [v1.0.1](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.1).** main and the Release use the same program version. This release improves Windows npm launching, environment checks, failure diagnostics and model labels. Automated and synthetic-host checks do not establish complete real-model/desktop acceptance; that verification remains incomplete. This independent project is not an official OpenAI or Tencent plugin.
 
 <img src="docs/images/panel-en.png" width="420" alt="English prompt enhancer panel showing a synthetic example and manual draft controls">
 
-*The screenshots use synthetic content in the real panel UI. They are interface examples, not evidence of model quality.*
+*Screenshots use synthetic content in the real panel UI; they are interface examples, not model-quality benchmarks.*
 
-## Installation and pre-release testing
+## Install or upgrade
 
-You need:
+You need **Node.js 22+**, a compatible local Codex CLI the plugin can launch, and a desktop host supporting local plugins, MCP Apps and a persistent panel. Generation requires your own usable CLI authentication, model access and network connection. A working main chat alone does not establish those conditions.
 
-- Node.js **22 or newer**, with `node` available on PATH.
-- The Codex CLI, with `codex` available on PATH. Installation does not require model login; generating a rewrite requires a signed-in session and access to an available model.
-- A Codex desktop host that supports local plugins, MCP Apps and persistent in-app display. See [compatibility](docs/compatibility.md) for the supported scope.
+For a first installation, follow the [installation guide](docs/installation.md#english): download the named prebuilt ZIP, verify SHA-256, run the read-only check, then install. No `npm install` is needed for the prebuilt package. If already installed, follow [upgrading](docs/upgrading.md#english) to handle fixed tags, ZIP paths and source conflicts without first uninstalling the plugin. Save important drafts before updating or restarting.
 
-### Published v1.0.0
+After installation, reopen the desktop normally and ask **“Open the prompt enhancer panel.”** The plugin identifier is `research-prompt-preview`; its public marketplace is `codex-prompt-enhancer`.
 
-The stable Latest remains v1.0.0. It has a known Windows launcher limitation with npm-installed Codex; RC addresses this, but has not passed real desktop acceptance. Do not use the repository default branch as a shortcut to a verified fix. To select the existing published version explicitly:
+## Slow generation or errors
 
-```powershell
-codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.0
-codex plugin add research-prompt-preview@codex-prompt-enhancer
-```
+Supported `high`/`xhigh`/`max` or the highest reasoning setting, combined with long originals or large context, can slow generation and reach the default **90-second generation deadline**. Try low/medium effort, shorter context, smaller questions or another available model. This is a risk, not proof of every timeout's cause. [Official reasoning-effort guidance](https://learn.chatgpt.com/docs/models)
 
-These commands install a plugin; they are not a preflight check. Do not run them in an existing private-plugin environment just to test the candidate.
-
-Save important unsent drafts, fully exit Codex desktop, wait for that application instance to finish exiting, and then reopen it. Avoid rapid repeated relaunches; do not force-kill shared processes or clear state. Then ask in your working chat:
-
-> Open the prompt enhancer panel.
-
-The technical plugin identifier remains `research-prompt-preview`; the public marketplace is `codex-prompt-enhancer`. The GitHub installation includes a prebuilt plugin, so **you do not need to run npm install**.
-
-### Published Release ZIP
-
-This section describes v1.0.0. To test rc.3, follow the [RC installation guide](docs/testing-rc3.md#english), including preflight and existing-source checks.
-
-Download the prebuilt plugin ZIP from [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases), check it against the published SHA-256 file, and extract it into a folder of your choice. Replace the placeholder below with the absolute path to the extracted root containing both `.agents` and `plugin`:
-
-```powershell
-codex plugin marketplace add "PATH_TO_EXTRACTED_RELEASE"
-codex plugin add research-prompt-preview@codex-prompt-enhancer
-```
-
-Then restart the desktop app as above. Node.js and Codex are separate prerequisites and are not included in the ZIP. GitHub's automatically generated **Source code** archives are source snapshots; use the named prebuilt plugin asset for this installation path.
-
-### Upgrade an existing installation
-
-You normally do not need to uninstall the plugin first. Read the [upgrade guide](docs/upgrading.md#english) before changing a pinned Git tag, a ZIP path or a private source. It covers backups, source conflicts and unverified draft migration. **Stable Latest remains v1.0.0; rc.3 is an opt-in Pre-release.**
-
-**Upgrading from a private/local marketplace:** copy important original text, rewrites and standing instructions first. Disable the old private-marketplace copy before enabling the public copy. Do not enable both copies together. A changed marketplace can change the host's storage scope, so automatic migration of previous drafts is not guaranteed. Existing open panels also need to be reloaded after an upgrade.
-
-### Test v1.0.1-rc.3
-
-Use the [bilingual RC test guide](docs/testing-rc3.md#english) for downloads, SHA-256 verification, prerequisites, first installation, upgrades from v1.0.0, ZIP conflicts and rollback. The named prebuilt ZIP requires no npm install. Confirm the actual Release/tag and preserve your work before changing a source.
-
-Test in an independent real desktop environment and record the [acceptance results](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/desktop-acceptance.md). Pre-release availability is not acceptance. The public installer cannot upgrade a private v0.7.1 marketplace in place; do not replace or reload a working private panel as an isolation shortcut. A terminal-only CODEX_HOME does not isolate a running desktop.
-
-## Startup or enhancement failures
-
-See [Troubleshooting / 故障排查](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/troubleshooting.md). From a candidate checkout or extracted package, run `node scripts/diagnose.mjs --json` for a bounded, redacted CLI/environment check. This does not install the candidate, run a model or prove the environment of an already-running desktop. In the candidate panel, expand model/usage details and choose **Copy safe diagnostics** after a failure. No original question or raw service log is copied.
-
-Enhancement runs a separate local Codex CLI process with its own explicit model selection and `--ignore-user-config`. It uses that CLI environment’s authentication and environment variables, not a copy of the active chat’s model or all desktop network settings. Do not assume that fixing desktop proxy settings fixes the child CLI.
+Use [troubleshooting](docs/troubleshooting.md) and `node scripts/diagnose.mjs --json` from the package root, or copy safe diagnostics from the panel. These checks do not run inference or repair your configuration automatically. The plugin launches a separate local CLI process with an explicit model and `--ignore-user-config`; it does not borrow the main chat's active model connection or all desktop network settings.
 
 ## Use it
 
@@ -78,7 +36,7 @@ Enhancement runs a separate local Codex CLI process with its own explicit model 
 
 The enhancement stage rewrites the question; it does not carry out the task described in it. Adopting a rewrite uses `send:false`. The host's draft API targets the currently active chat, so check that chat before sending.
 
-The panel requests persistent display inside the app; its exact placement is controlled by the host. The right-side workflow was used in the private v0.7.1 Windows setup and is retained in this public version. You do not need a separate browser window or a new panel for every turn.
+The panel stays in the app while you continue the main chat; exact placement is controlled by the host. It remains usable across turns and refreshes context from its bound chat. You do not need a separate browser window or a new panel for every turn.
 
 ## What it includes
 
@@ -127,7 +85,7 @@ npm run build
 npm test
 ```
 
-The default tests use offline fixtures and mocks; they do not invoke a real model or consume model tokens. Dependency installation needs registry access. The candidate's [local Windows validation results](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/compatibility.md#candidate-validation) include automated tests, package smoke checks and a synthetic-host browser run; Check the exact release commit in [GitHub Actions](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/actions) for CI status; local results do not establish that status. The manual [desktop acceptance checklist](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/blob/v1.0.1-rc.3/docs/desktop-acceptance.md) is separate and uses a real signed-in model service, so those generation steps can consume tokens. See [CONTRIBUTING.md](CONTRIBUTING.md) for development and review expectations.
+Default tests use offline fixtures and mocks without real inference or model tokens. Dependency installation needs registry access. See [validation results](docs/compatibility.md#validation-results), the exact release commit's [GitHub Actions](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/actions), and the separate [desktop acceptance checklist](docs/desktop-acceptance.md). Real-model checks can consume tokens. See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution requirements.
 
 ## Inspiration and license
 

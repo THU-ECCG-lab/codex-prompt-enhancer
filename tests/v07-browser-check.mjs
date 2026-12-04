@@ -52,11 +52,13 @@ try{
   const evidence=await frame.locator('#usageBreakdown').textContent();
   assert.match(evidence,/下次请求模型GPT-6.2 Astra \(gpt-6.2-astra\)/);
   assert.match(evidence,/本条记录请求模型GPT-6.2 Sol \(gpt-6.2-sol\)/);
+  assert.match(await frame.locator('#modelLatencyNote').textContent(),/high \/ xhigh \/ max.*可能导致增强超时/);
   await frame.locator('#workspace').screenshot({path:join(output,'model-evidence-zh.png')});
   await frame.locator('#languageSelect').selectOption('en');
   assert.equal(await frame.locator('label[for="modelSelect"]').textContent(),'Next request model');
   assert.match(await frame.locator('#usageSummary').textContent(),/Requested: GPT-6.2 Sol.*Previous settings/);
   assert.match(await frame.locator('#usageBreakdown').textContent(),/actual model unconfirmed/);
+  assert.match(await frame.locator('#modelLatencyNote').textContent(),/may lead to a timeout.*low \/ medium/);
   await frame.locator('#workspace').screenshot({path:join(output,'model-evidence-en.png')});
   assert.equal(await frame.locator('#originalInput').inputValue(),a);
   assert.equal(await page.locator('#calls').textContent(),callsBeforeSelection);

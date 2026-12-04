@@ -190,6 +190,7 @@ summary::-webkit-details-marker{display:none}
       <div class="settings-field"><label for="effortSelect">推理强度</label><select id="effortSelect" disabled><option value="">待模型信息</option></select></div>
       <p id="languageNote" class="hint settings-note">只切换面板界面；增强稿仍跟随原文语言。</p>
       <p id="modelSelectionNote" class="hint settings-note">模型设置只影响本插件，不改变主聊天。切换后点击“生成增强稿”才会调用。</p>
+      <p id="modelLatencyNote" class="hint settings-note">high / xhigh / max 等高强度或较长原文、上下文可能导致增强超时。可降低到 low / medium、精简文本，或换用其他可用模型。</p>
       <p id="modelCatalogNote" class="hint settings-note"></p><p id="settingsStorageWarning" class="hint settings-note" hidden></p>
     </section></details>
   </div>
@@ -20891,7 +20892,7 @@ var init_v4 = __esm({
 });
 
 // src/version.mjs
-var VERSION = "1.0.1-rc.3";
+var VERSION = "1.0.1";
 
 // node_modules/zod/v4/mini/parse.js
 init_core2();
@@ -24180,6 +24181,7 @@ var copy = new Map(Object.entries({
   "\u4E0E\u672C\u6B21\u8F93\u5165\u5BF9\u6BD4": "Compared with this input",
   "\u6539\u5199\u8BF4\u660E": "What changed",
   "\u9700\u8981\u7559\u610F\u7684\u5047\u8BBE": "Assumptions to review",
+  "high / xhigh / max \u7B49\u9AD8\u5F3A\u5EA6\u6216\u8F83\u957F\u539F\u6587\u3001\u4E0A\u4E0B\u6587\u53EF\u80FD\u5BFC\u81F4\u589E\u5F3A\u8D85\u65F6\u3002\u53EF\u964D\u4F4E\u5230 low / medium\u3001\u7CBE\u7B80\u6587\u672C\uFF0C\u6216\u6362\u7528\u5176\u4ED6\u53EF\u7528\u6A21\u578B\u3002": "High effort (high / xhigh / max), long originals or large context may lead to a timeout. Try low / medium, shorten the text, or choose another available model.",
   "\u5916\u89C2": "Appearance",
   "\u589E\u5F3A\u6A21\u578B": "Rewrite model",
   "\u4E0B\u6B21\u8BF7\u6C42\u6A21\u578B": "Next request model",
@@ -24452,6 +24454,7 @@ var staticText = [
   [".diff-legend span:last-child", "\u4E0E\u672C\u6B21\u8F93\u5165\u5BF9\u6BD4"],
   [".review-columns > div:first-child h3", "\u6539\u5199\u8BF4\u660E"],
   [".review-columns > div:last-child h3", "\u9700\u8981\u7559\u610F\u7684\u5047\u8BBE"],
+  ["#modelLatencyNote", "high / xhigh / max \u7B49\u9AD8\u5F3A\u5EA6\u6216\u8F83\u957F\u539F\u6587\u3001\u4E0A\u4E0B\u6587\u53EF\u80FD\u5BFC\u81F4\u589E\u5F3A\u8D85\u65F6\u3002\u53EF\u964D\u4F4E\u5230 low / medium\u3001\u7CBE\u7B80\u6587\u672C\uFF0C\u6216\u6362\u7528\u5176\u4ED6\u53EF\u7528\u6A21\u578B\u3002"],
   ['label[for="themeSelect"]', "\u5916\u89C2"],
   ['label[for="modelSelect"]', "\u4E0B\u6B21\u8BF7\u6C42\u6A21\u578B"],
   ['label[for="effortSelect"]', "\u63A8\u7406\u5F3A\u5EA6"],

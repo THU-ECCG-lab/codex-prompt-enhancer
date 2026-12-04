@@ -1,30 +1,26 @@
-# Real desktop acceptance / 真实桌面验收
+# Desktop verification checklist / 桌面验证清单
 
 [English README](../README.md) · [中文说明](../README.zh-CN.md) · [Compatibility](compatibility.md)
 
-**Status: not completed for v1.0.1-rc.3.** This is a procedure, not a test report. rc.3 is an opt-in GitHub Pre-release for independent desktop testing; stable Latest remains v1.0.0. Stable v1.0.1 stays on hold until required acceptance passes. Follow the [RC installation guide](testing-rc3.md#english) first; Pre-release publication does not mean this checklist has passed.
+This is a reusable verification procedure, not a completed test report. v1.0.1 is released; comprehensive real-desktop installation, upgrade and draft-restoration verification remains incomplete. Record PASS / FAIL / NOT TESTED for the specific host and package tested. Real generation steps can use model tokens.
 
-**当前状态：v1.0.1-rc.3 尚未完成真实桌面验收。**本文是操作清单，不代表已经通过。rc.3 作为 GitHub Pre-release 供独立桌面测试；正式 Latest 仍为 v1.0.0，正式 v1.0.1 继续等待必要验收通过。先按[RC 安装指南](testing-rc3.md#简体中文)选择适合的安装／升级路径。
+本文为通用验证清单，不代表各项已经通过。v1.0.1 已正式发布；真实桌面安装、升级和草稿恢复尚未全面验证。请按实际环境记录“通过／失败／未测”，真实生成步骤可能消耗模型 token。
 
-Use only synthetic text and an independent real desktop environment. Keep the existing working plugin, open panel, original text, rewrites and main-chat draft untouched. A new chat, renamed plugin, separate CLI process, terminal-only `CODEX_HOME` setting or configuration profile does not by itself establish desktop-storage isolation.
-
-If that independence cannot be established, stop before installation and record **not tested**. Do not replace the real host with a browser fixture and mark these checks passed.
-
-以下操作只在独立真实桌面环境进行。不要操作日常使用的旧插件、面板或草稿。没有独立环境时，到此停止，记录“未测”，不要为了完成清单而在旧环境试装。
+Use synthetic content in a disposable test project. Preserve existing work and use a separate test environment when practical. A new chat, CLI profile or terminal-only CODEX_HOME does not by itself isolate desktop storage. Do not clear production data to complete a test. If a check cannot be exercised safely, mark it NOT TESTED.
 
 ## 1. Establish the test environment / 确认测试环境
 
-- [ ] Identify the independent Windows environment and actual desktop application/version. Confirm that its plugin installation and browser storage do not reuse the working environment.
-- [ ] Record the candidate version, package SHA-256 and source commit when available. Confirm that the package is the intended candidate, not a v1.0.0 asset or stale build.
+- [ ] Identify the Windows test environment and actual desktop application/version. Record whether it is separate from everyday work; back up important text before testing an existing installation.
+- [ ] Record the plugin version, package SHA-256 and source commit when available. Confirm that the installed package matches the intended release.
 - [ ] Use a new disposable test project and chat with no real research, account information, personal paths or old drafts. Verify that the main composer is empty before adoption tests.
 - [ ] Use a separately signed-in test desktop/CLI session as needed. Do not copy auth files, private config, browser profiles or chat histories as an isolation shortcut.
 - [ ] Ensure that the plugin's CLI environment corresponds to this real desktop's test chat storage. Otherwise automatic-context results are not meaningful.
 
-**Pass:** independence is established before installation, and only the test environment will be changed. **Stop:** the only available desktop is the working environment, or isolation is unknown.
+**Pass:** the intended environment, package and backup plan are identified. Skip any test that could affect unrelated work or cannot be performed safely; record the limitation rather than a pass.
 
 ## 2. Preflight, install and identify / 预检、安装与版本核对
 
-For a fresh ZIP installation, run this from the verified package root. An existing Git source or a different ZIP path can intentionally cause a source-conflict failure; follow the appropriate route in the [RC guide](testing-rc3.md#english) before changing any registration:
+For a fresh ZIP installation, run this from the verified package root. An existing Git source or a different ZIP path can intentionally cause a source-conflict failure; follow the appropriate route in the [upgrade guide](upgrading.md#english) before changing any registration:
 
 ```powershell
 node scripts/install.mjs --check --json
@@ -32,17 +28,17 @@ node scripts/install.mjs --check --json
 
 - [ ] Read the report and resolve blockers in the test environment. Exit code 0 is not proof of login, model access or desktop compatibility.
 - [ ] Keep the report privately; redact account identifiers and local paths before sharing. A preflight report can contain environment details.
-- [ ] Complete the applicable ZIP or Git route in the RC guide in that independent environment; do not run the ZIP installer over an existing Git registration. After successful installation, quit the test desktop normally, wait for it to finish exiting, then reopen and create a synthetic test chat.
+- [ ] Complete the applicable ZIP or Git route in the installation/upgrade guide in the identified test environment; do not run the ZIP installer over an existing Git registration. After successful installation, quit the test desktop normally, wait for it to finish exiting, then reopen and create a synthetic test chat.
 - [ ] Ask **“Open the prompt enhancer panel” / “打开提问增强面板”**.
-- [ ] Confirm that the installed plugin and the panel's version evidence correspond to **1.0.1-rc.3**. If the host does not expose one of these, record the missing evidence; do not infer the UI version from the ZIP name alone.
+- [ ] Confirm that the installed plugin and the panel's version evidence correspond to the version being tested. If the host does not expose one of these, record the missing evidence; do not infer the UI version from the ZIP name alone.
 
-**Pass:** the candidate loads in the real desktop's in-app panel with its expected version, and the working environment remains untouched. No separate browser window or tab is required for the panel.
+**Pass:** the plugin loads in the real desktop's in-app panel with its expected version, and unrelated work and saved text remain intact. No separate browser window or tab is required for the panel.
 
 ### Startup and failure diagnostics / 启动与失败诊断
 
 - [ ] Record the desktop version and normal exit/reopen times. Save test drafts and wait for this instance to finish exiting before reopening; do not force-kill shared processes or clear state. If `Connection for host ID local not found` recurs, record whether it happens before the panel appears and collect only redacted host-connection/exit timestamps. Do not count a second successful launch as a proven fix.
 - [ ] Run `node scripts/diagnose.mjs --json` in the test environment and label it as terminal evidence. For a panel failure, copy safe diagnostics from its model/usage details; compare launcher and proxy-variable presence, without collecting proxy URLs, credentials, config files or chat text.
-- [ ] Test a short synthetic original in a fresh test chat. If that works but a longer context fails, record input-byte count, model/effort, elapsed time and failure stage. Do not conclude that context caused a timeout from length alone.
+- [ ] Start with a short synthetic original and low reasoning effort. If a longer input or higher effort fails, record input-byte count, model/effort, elapsed time and failure stage. High/xhigh/max settings and longer context may add latency against the 90-second generation deadline; compare low/medium, shorter input or another available model without treating any one change as proof of the cause.
 - [ ] Confirm the panel distinguishes host transport failure from CLI generation timeout. Cancellation acknowledgment is not proof that every child has already exited. Unreported model usage stays unknown.
 
 ## 3. Keep one panel across turns / 同一面板跨轮更新
@@ -134,7 +130,7 @@ In the panel original, enter:
 
 Use one of the real generation calls above; extra model calls are not required just to fill this table.
 
-- [ ] Record the requested model/effort and any runtime-reported or service-confirmed model evidence exactly as labelled.
+- [ ] Record the requested model/effort and any CLI-reported or service-returned model evidence exactly as labelled.
 - [ ] Record input/output/total tokens and cached/reasoning subsets when returned. Missing values remain **unknown**.
 - [ ] Confirm that switching interface language, adopting or restoring did not appear as a new enhancement call.
 - [ ] If a repeated identical request hits the cache, confirm that “no new model call” is distinct from the cost of the original generation.
@@ -148,7 +144,7 @@ Use one row per check, with **PASS / FAIL / NOT TESTED**. A blocked prerequisite
 
 | Check | Result | Evidence or limitation |
 | --- | --- | --- |
-| Independent real desktop environment | NOT TESTED | |
+| Test environment and backups identified | NOT TESTED | |
 | Package, install and panel version | NOT TESTED | |
 | Same panel, automatic context across turns | NOT TESTED | |
 | New original, restore, undo and IME | NOT TESTED | |
@@ -159,17 +155,17 @@ Use one row per check, with **PASS / FAIL / NOT TESTED**. A blocked prerequisite
 | Controlled error and text preservation | NOT TESTED | |
 | Model and token evidence | NOT TESTED | |
 
-Record the test date, desktop and CLI versions, Node version, candidate version/hash and the result of each check. Keep machine/account identifiers out of public reports.
+Record the test date, desktop and CLI versions, Node version, plugin version/hash and the result of each check. Keep machine/account identifiers out of public reports.
 
-**Publication gate:** resolve failed required checks and complete untested required checks in the independent real desktop before promoting this candidate to a stable fix. Record the final artifact identity and any further changes/retests. Do not mark the candidate accepted based solely on unit tests, preflight, mock screenshots or this unchecked checklist.
+**Interpreting results:** record the final artifact identity, evidence and unresolved failures. Automated tests, screenshots and publication status do not replace an unperformed desktop check. A partial pass is not complete verification.
 
-**发布条件：**独立真实桌面的必要项目全部通过并留有证据后，才能把候选版提升为正式修复版。当前清单仍为未测状态；没有独立环境时继续暂缓正式 v1.0.1；不把已提供的 RC 测试下载误记为验收通过。
+**结论边界：**记录实际包版本、哈希、证据和未解决问题。自动测试、截图或正式发布状态均不能替代未执行的桌面检查；部分通过不等于全面验证。
 
 ## Memory observations / 内存观察
 
 If resource measurements are made, record the method, the complete process set, elapsed time and whether generation/context-reading subprocesses are active. Distinguish the desktop host, plugin server, Codex process and any npm Node wrapper. Use comparable idle/busy/after-completion observations; a single Task Manager number cannot establish a leak or a fixed memory ceiling.
 
-The npm path preserves the official JavaScript launcher's behavior at the cost of a temporary Node wrapper while Codex runs. One isolated, idle Windows app-server sample, with no requests sent, measured the wrapper approximately 1.5 seconds after startup: working set about **62.9 MiB**, private bytes about **23.6 MiB**. These are different metrics, not values to add together, and exclude the native Codex process and desktop/plugin host. The wrapper, native process and console helper were observed to exit after that sample was closed. See [the exact values and limits](compatibility.md#data-and-resource-boundaries).
+The npm path preserves the official JavaScript launcher's behavior at the cost of a temporary Node wrapper while Codex runs. One isolated, idle Windows app-server sample, with no requests sent, measured the wrapper approximately 1.5 seconds after startup: working set about **62.9 MiB**, private bytes about **23.6 MiB**. These are different metrics, not values to add together, and exclude the native Codex process and desktop/plugin host. The wrapper, native process and console helper were observed to exit after that sample was closed. See [the measurement limits](compatibility.md#data-and-resource-boundaries).
 
 There is only this single idle sample; peak and long-running benchmarks have not been performed. The fix adds no permanent service, which does not mean zero temporary memory overhead. This CLI observation is not a completed desktop acceptance result and must not replace the functional checks above.
 
