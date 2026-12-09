@@ -96,9 +96,15 @@ test('deduplicated callers cannot accumulate unbounded subscriber promises',asyn
 });
 
 test('process termination waits for close rather than taskkill success and fails closed on timeout',async()=>{
-  const child=new EventEmitter();child.pid=42;child.stdin={end(){}};child.kill=()=>true;
+  const child=new EventEmitter();child.pid=42;child.kill=()=>true;
+  let eofRequested=false, forceStarted;
+  child.stdin={end(){eofRequested=true;}};
+  const forced=new Promise(resolve=>{forceStarted=resolve;});
   const killer=new EventEmitter();const lifecycle=watchProcess(child);let resolved=false;
-  const stopping=lifecycle.terminate({platform:'win32',timeoutMs:100,spawnProcess:()=>killer}).then(()=>{resolved=true;});
+  const stopping=lifecycle.terminate({platform:'win32',stdinGraceMs:5,timeoutMs:1000,spawnProcess:()=>{
+    forceStarted();return killer;
+  }}).then(()=>{resolved=true;});
+  await forced;assert.equal(eofRequested,true);
   killer.emit('close',0);await turn();assert.equal(resolved,false);
   child.emit('close',null,'SIGTERM');await stopping;assert.equal(resolved,true);
   const stuck=new EventEmitter();stuck.kill=()=>true;stuck.stdin={end(){}};
@@ -116,6 +122,7 @@ test('a successful parent close cannot hide a failed Windows tree termination',a
   const stopped=life.terminate({platform:'win32',timeoutMs:100,spawnProcess:()=>killer});
   const rejected=assert.rejects(stopped,error=>error.code==='PROCESS_EXIT_UNCONFIRMED');
   child.emit('close',null,'SIGTERM');killer.emit('close',1);await rejected;
+  await assert.rejects(life.terminate(),error=>error.code==='PROCESS_EXIT_UNCONFIRMED');
 });
 
 test('output validation rejects oversized explanations instead of truncating constraints',()=>{
@@ -173,8 +180,9 @@ test('model discovery waits for injected child exit before returning a catalog',
     return child;
   };
   const result=discoverCodexModels({spawnProcess,terminateTimeoutMs:1000}).then(value=>{resolved=true;return value;});
-  for(let i=0;i<8&&!killRequested;i++)await turn();assert.equal(killRequested,true);assert.equal(resolved,false);
-  child.emit('close',null,'SIGKILL');assert.equal((await result)[0].id,'test-model');
+  for(let i=0;i<8&&!child?.stdin.writableEnded;i++)await turn();
+  assert.equal(child.stdin.writableEnded,true);assert.equal(killRequested,false);assert.equal(resolved,false);
+  child.emit('close',0);assert.equal((await result)[0].id,'test-model');
 });
 test('readiness termination failure reaches status and remains blocked without another process',async()=>{
   let child,calls=0;

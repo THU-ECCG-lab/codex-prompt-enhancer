@@ -14,6 +14,7 @@ const panel=await readFile(new URL('../dist/panel.html',import.meta.url),'utf8')
 const threadId='00000000-0000-4000-8000-000000000061';
 let generations=0,refreshes=0,reads=0,restarts=0,lastConfiguration=null,lastPayload=null;
 let messageVersion=0,readDelay=0,failReads=false,failStatus=true,failExit=false,failGeneration=false;
+let failNextForcedRefresh=false;
 let capturedAt=new Date().toISOString();
 const recentText=()=>messageVersion
   ? '用户：这一轮只比较两种分类方法，不修改文件。\n助手：已确认只比较，不修改文件。\n对话更新编号：'+messageVersion
@@ -28,7 +29,10 @@ const makeEnhancer=()=>createEnhancer({
     if(requested!==threadId) throw new Error('Fixture refuses reading another thread');
     reads++;
     if(readDelay)await new Promise(resolve=>setTimeout(resolve,readDelay));
-    if(failExit)throw Object.assign(new Error('合成进程退出未确认'),{code:'PROCESS_EXIT_UNCONFIRMED'});
+    if(failExit){
+      failExit=false;
+      throw Object.assign(new Error('合成进程退出未确认'),{code:'PROCESS_EXIT_UNCONFIRMED'});
+    }
     if(failReads)throw new Error("合成读取失败");
     const conversationSummary=recentText();
     return {chatId:threadId,conversationSummary,sources:[{name:'虚构聊天最近正文',kind:'conversation'}],capturedAt,
@@ -139,14 +143,14 @@ createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   const json=value=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(value));};
   if(req.method==='POST' && url.pathname==='/fixture/failGeneration'){failGeneration=true;json({enabled:true});return;}
-  if(req.method==='POST' && url.pathname==='/fixture/fatal'){failExit=true;json({enabled:true});return;}
+  if(req.method==='POST' && url.pathname==='/fixture/fatal'){failNextForcedRefresh=true;json({enabled:true});return;}
   if(req.method==='POST' && url.pathname==='/fixture/slowRead'){readDelay=readDelay?0:2500;json({enabled:!!readDelay});return;}
   if(req.method==='POST' && url.pathname==='/fixture/failReads'){failReads=!failReads;json({enabled:failReads});return;}
   if(req.method==='POST' && url.pathname==='/fixture/message'){
     messageVersion++;capturedAt=new Date().toISOString();json({...snapshot(),transcript:recentText()});return;
   }
   if(req.method==='POST' && url.pathname==='/fixture/restart'){
-    enhancer.dispose?.();enhancer=makeEnhancer();restarts++;json(snapshot());return;
+    enhancer.dispose?.();failExit=false;failNextForcedRefresh=false;enhancer=makeEnhancer();restarts++;json(snapshot());return;
   }
   if(req.method==='POST' && url.pathname==='/tool'){
     let result;
@@ -156,7 +160,11 @@ createServer(async(req,res)=>{
       if(name==='prompt_status'){if(failStatus){failStatus=false;throw new Error('合成首次连接失败');}structuredContent=await enhancer.status();}
       else if(name==='prompt_enhance')structuredContent=await enhancer.enhance(args);
       else if(name==='prompt_cancel')structuredContent=enhancer.cancel(args);
-      else if(name==='prompt_refresh_context'){refreshes++;structuredContent=await enhancer.refreshContext(args);}
+      else if(name==='prompt_refresh_context'){
+        refreshes++;
+        if(args.forceRead && failNextForcedRefresh){failNextForcedRefresh=false;failExit=true;}
+        structuredContent=await enhancer.refreshContext(args);
+      }
       else throw new Error('Unknown fixture tool');
       result={content:[],structuredContent};
     }catch(e){result={isError:true,content:[{type:'text',text:e.message}],structuredContent:{error:e.message,code:e.code,inference:e.inference}};}

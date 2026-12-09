@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
+import {spawn} from 'node:child_process';
 import {PassThrough,Writable} from 'node:stream';
 import {createContextStore} from '../src/context-store.mjs';
 import {createThreadContextReader,readCodexThreadContext} from '../src/thread-context.mjs';
@@ -104,8 +105,7 @@ test('v07 reader releases completed cached entries to their hard count and idle 
 
 function processFixture(mode='success'){
   const child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();
-  let terminationRequested=false;
-  child.kill=()=>{terminationRequested=true;return true;};
+  child.kill=()=>true;
   child.stdin=new Writable({write(chunk,_encoding,done){
     const request=JSON.parse(chunk.toString());done();
     queueMicrotask(()=>{
@@ -117,7 +117,7 @@ function processFixture(mode='success'){
       if(reply)child.stdout.write(JSON.stringify(reply)+'\n');
     });
   }});
-  return {child,spawnProcess:()=>child,terminationRequested:()=>terminationRequested};
+  return {child,spawnProcess:()=>child};
 }
 
 test('v07 context process success timeout cancellation and output cap wait for actual close',async()=>{
@@ -129,9 +129,52 @@ test('v07 context process success timeout cancellation and output cap wait for a
     if(mode==='cancel')controller.abort();
     if(mode==='output')fixture.child.stdout.write('x'.repeat(4_000_001));
     if(mode==='timeout')await new Promise(resolve=>setTimeout(resolve,10));
-    await tick();assert.equal(fixture.terminationRequested(),true);assert.equal(settled,false);
+    await tick();assert.equal(fixture.child.stdin.writableEnded,true);assert.equal(settled,false);
     fixture.child.emit('close',0);const outcome=await observed;
     assert.equal(settled,true);if(mode==='success')assert.equal(outcome.value.chatId,id(1));else assert.ok(outcome.error);
+  }
+});
+
+// Real short-lived child, synthetic JSON-RPC only. On Windows the eager force-kill
+// used to race a clean exit and block every following read in this server.
+test('completed stdio context reads leave the same reader available for the next turn', async () => {
+  const fixture = String.raw`
+const readline = require('node:readline');
+readline.createInterface({ input: process.stdin }).on('line', line => {
+  const request = JSON.parse(line);
+  if (request.method === 'initialized') return;
+  let result = {};
+  if (request.method === 'thread/read') result = { thread: { id: request.params.threadId } };
+  if (request.method === 'thread/turns/list') result = {
+    data: [{ id: 'finished-turn', status: 'completed',
+      items: [{ type: 'userMessage', content: [{ type: 'text', text: 'Latest synthetic turn ' + process.argv[2] }] }] }]
+  };
+  process.stdout.write(JSON.stringify({ id: request.id, result }) + '\n', () => {
+    if (request.method === 'thread/turns/list' && process.argv[1] === 'exit-after-reply') process.exit(0);
+  });
+});
+`;
+  for (const mode of ['exit-after-reply', 'wait-for-eof']) {
+    const exits = [];
+    let launches = 0;
+    const threadId = id(1);
+    const reader = createThreadContextReader({
+      read: args => readCodexThreadContext({
+        ...args,
+        spawnProcess(_command, _args, options) {
+          const child = spawn(process.execPath, ['-e', fixture, mode, String(++launches)], options);
+          child.on('exit', (code, signal) => exits.push({ code, signal }));
+          return child;
+        }
+      })
+    });
+    for (let turn = 1; turn <= 2; turn++) {
+      const context = await reader({ threadId, forceRead: true });
+      assert.equal(context.chatId, threadId);
+      assert.equal(context.conversationSummary, '用户：Latest synthetic turn ' + turn);
+    }
+    assert.deepEqual(exits, [{ code: 0, signal: null }, { code: 0, signal: null }]);
+    assert.equal(reader.stats().blocked, false);
   }
 });
 
@@ -179,7 +222,7 @@ test('v07 unconfirmed context cleanup requires plugin reload and preserves edita
   const failed=await store.refresh(opened);
   assert.equal(failed.sync.code,'PROCESS_EXIT_UNCONFIRMED');
   assert.equal(failed.sync.requiresReload,true);
-  assert.match(failed.sync.message,/重新加载插件/);
+  assert.match(failed.sync.message,/后台读取进程已退出.*暂停新读取/);
   assert.equal(failed.conversationContext,opened.conversationContext);
   assert.ok(!failed.sync.message.includes('private diagnostic'));
 });

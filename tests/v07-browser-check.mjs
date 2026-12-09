@@ -188,13 +188,54 @@ try{
   assert.equal((await frame.locator('#originalInput').inputValue()).length,20001);
   assert.equal(await frame.locator('#enhance').isDisabled(),true);
   checks.push('Oversized original is preserved and blocked before model invocation');
+  const retainedOriginal='恢复测试：只核对最新的合成背景。';
+  await frame.locator('#originalInput').fill(retainedOriginal);
+  await frame.locator('#enhance').click();
+  await wait(async()=>(await frame.locator('#candidateInput').inputValue()).startsWith(retainedOriginal),'Missing draft before the recovery test');
+  const retainedCandidate=await frame.locator('#candidateInput').inputValue();
+  const modelCount=async()=>(await page.locator('#calls').textContent()).split('；')[0];
+  const callsBeforeFatal=await modelCount();
+  const draftBeforeFatal=await page.locator('#result').textContent();
   await page.request.post(origin+'/fixture/fatal');
-  await frame.locator('#refreshContext').click();
-  await wait(()=>frame.locator('#reloadWarning').isVisible(),'Unconfirmed exit did not produce reload warning');
+  await frame.locator('#enhance').click();
+  await wait(()=>frame.locator('#reloadWarning').isVisible(),'Unconfirmed exit did not show a recovery instruction');
+  assert.match(await frame.locator('#reloadWarning').textContent(),/完全退出桌面应用/);
+  assert.match(await frame.locator('#notice').textContent(),/后台进程退出未确认/);
   assert.equal(await frame.locator('#reconnect').isVisible(),false);
+  assert.equal(await frame.locator('#refreshContext').isDisabled(),true);
   assert.equal(await frame.locator('#enhance').isDisabled(),true);
-  assert.equal((await frame.locator('#originalInput').inputValue()).length,20001);
-  checks.push('Unconfirmed process exit stops retries while retaining the full original');
+  assert.equal(await frame.locator('#stageDraft').isDisabled(),true);
+  assert.equal(await frame.locator('#originalInput').inputValue(),retainedOriginal);
+  assert.equal(await frame.locator('#candidateInput').inputValue(),retainedCandidate);
+  assert.equal(await modelCount(),callsBeforeFatal);
+  await frame.locator('#settingsDetails>summary').click();
+  await frame.locator('#languageSelect').selectOption('en');
+  assert.match(await frame.locator('#reloadWarning').textContent(),/fully quit the desktop app/);
+  await frame.locator('#languageSelect').selectOption('zh-CN');
+  await frame.locator('#settingsDetails>summary').click();
+  checks.push('An unconfirmed exit before generation stops retries, keeps drafts and gives the correct recovery action in both languages');
+
+  async function remountPanel(number) {
+    await page.locator('#remount').click();
+    await wait(()=>page.frames().some(item=>item.url()===origin+'/panel?mount='+number),'Synthetic panel did not reopen');
+    frame=page.frames().find(item=>item.url()===origin+'/panel?mount='+number);
+  }
+  await remountPanel(1);
+  await wait(()=>frame.locator('#reloadWarning').isVisible(),'Reopening the panel should not bypass the original service lock');
+  assert.equal(await frame.locator('#originalInput').inputValue(),retainedOriginal);
+  assert.equal(await frame.locator('#candidateInput').inputValue(),retainedCandidate);
+  assert.equal(await modelCount(),callsBeforeFatal);
+
+  await page.locator('#restartService').click();
+  await wait(async()=>(await page.locator('#service').textContent())==='服务重启：2','Recovery service restart was not acknowledged');
+  await remountPanel(2);
+  await wait(async()=>!(await frame.locator('#enhance').isDisabled()),'New service did not allow generation');
+  assert.equal(await frame.locator('#originalInput').inputValue(),retainedOriginal);
+  assert.equal(await frame.locator('#candidateInput').inputValue(),retainedCandidate);
+  await frame.locator('#enhance').click();
+  await wait(async()=>(await frame.locator('#notice').textContent()).includes('候选稿可编辑'),'New service could not generate again');
+  assert.equal(await page.locator('#result').textContent(),draftBeforeFatal);
+  checks.push('Panel reopen preserves the service lock and drafts; real service replacement restores generation in the same simulated chat');
   assert.deepEqual(errors,[]);
   const record={verified:true,version,checks,errors,realModelCalls:0,realChatSends:0,realTranscriptReads:0,headless:true};
   await writeFile(join(output,'result.json'),JSON.stringify(record,null,2)+'\n',{flag:'wx'});console.log(JSON.stringify(record));

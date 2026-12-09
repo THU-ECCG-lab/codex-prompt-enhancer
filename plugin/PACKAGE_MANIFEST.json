@@ -15,13 +15,13 @@
     },
     {
       "path": "dist/panel.html",
-      "bytes": 1132644,
-      "sha256": "9786e20bc43c3373a6cda218dfc9e7be064a5f43bfc00a09f7f87b7beeb2188a"
+      "bytes": 1133373,
+      "sha256": "2aa71a93c18aa23d673ae3f5eb1e55fa110bf281883e508581801138e88d854f"
     },
     {
       "path": "dist/server.mjs",
-      "bytes": 1550856,
-      "sha256": "7e628e91c9cdce179800637d12cffe25f93268909a755b73d61ca1e4bda8af9b"
+      "bytes": 1551497,
+      "sha256": "c38ff44e3326be0287a67721d1fd58fb6d0c97d5945b01675205983233c1b58e"
     },
     {
       "path": "mcp.json",

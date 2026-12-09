@@ -37856,7 +37856,7 @@ function createContextStore({
           status: "error",
           checkedAt,
           requiresReload,
-          message: requiresReload ? "\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8BFB\u53D6\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u5DF2\u6682\u505C\u65B0\u8BFB\u53D6\u3002\u8BF7\u5148\u590D\u5236\u6216\u4FDD\u5B58\u8349\u7A3F\uFF0C\u518D\u91CD\u65B0\u52A0\u8F7D\u63D2\u4EF6\uFF1B\u66F4\u65B0\u80CC\u666F\u4E0D\u80FD\u89E3\u9664\u6B64\u72B6\u6001\u3002" : "\u672A\u80FD\u66F4\u65B0\u7ED1\u5B9A\u804A\u5929\uFF0C\u5DF2\u4FDD\u7559\u539F\u80CC\u666F\u3002",
+          message: requiresReload ? "\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8BFB\u53D6\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u5DF2\u6682\u505C\u65B0\u8BFB\u53D6\u3002" : "\u672A\u80FD\u66F4\u65B0\u7ED1\u5B9A\u804A\u5929\uFF0C\u5DF2\u4FDD\u7559\u539F\u80CC\u666F\u3002",
           code: error62.code || "CONTEXT_READ_FAILED"
         } };
         save(next);
@@ -38039,7 +38039,22 @@ import { tmpdir } from "node:os";
 
 // src/process-lifecycle.mjs
 import { spawn as spawn2 } from "node:child_process";
+var APP_SERVER_EOF_GRACE_MS = 1e3;
 var watched = /* @__PURE__ */ new WeakMap();
+async function closeStdinAndWait(child, closed, graceMs) {
+  let timer;
+  const deadline = new Promise((resolve3) => {
+    timer = setTimeout(resolve3, graceMs);
+  });
+  try {
+    if (!child.stdin.destroyed && !child.stdin.writableEnded) child.stdin.end();
+    return await Promise.race([closed, deadline]);
+  } catch {
+    return void 0;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 function watchProcess(child) {
   if (watched.has(child)) return watched.get(child);
   let ended = false, stopping = null, resolveClosed;
@@ -38062,63 +38077,67 @@ function watchProcess(child) {
   const lifecycle = {
     closed,
     isClosed: () => ended,
-    terminate({ timeoutMs = 3e3, spawnProcess = spawn2, platform = process.platform } = {}) {
-      if (ended) return closed;
+    terminate({ timeoutMs = 3e3, stdinGraceMs = 0, spawnProcess = spawn2, platform = process.platform } = {}) {
       if (stopping) return stopping;
-      stopping = new Promise((resolve3, reject) => {
-        let killer = null, treeConfirmed = platform !== "win32" || !child.pid, closedValue, finished = false;
-        const fail2 = () => {
-          if (finished) return;
-          finished = true;
-          clearTimeout(timer);
-          reject(Object.assign(new Error("\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8FDB\u7A0B\u6811\u5DF2\u9000\u51FA\uFF1B\u5DF2\u6682\u505C\u65B0\u8BF7\u6C42\uFF0C\u8BF7\u91CD\u65B0\u8FDE\u63A5\u63D2\u4EF6\u3002"), { code: "PROCESS_EXIT_UNCONFIRMED" }));
-        };
-        const complete = () => {
-          if (!finished && treeConfirmed && closedValue) {
+      if (ended) return closed;
+      const forceStop = () => {
+        if (ended) return closed;
+        return new Promise((resolve3, reject) => {
+          let killer = null, treeConfirmed = platform !== "win32" || !child.pid, closedValue, finished = false;
+          const fail2 = () => {
+            if (finished) return;
             finished = true;
             clearTimeout(timer);
-            resolve3(closedValue);
-          }
-        };
-        const timer = setTimeout(() => {
+            reject(Object.assign(new Error("\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8FDB\u7A0B\u6811\u5DF2\u9000\u51FA\uFF0C\u5DF2\u6682\u505C\u65B0\u8BF7\u6C42\u3002"), { code: "PROCESS_EXIT_UNCONFIRMED" }));
+          };
+          const complete = () => {
+            if (!finished && treeConfirmed && closedValue) {
+              finished = true;
+              clearTimeout(timer);
+              resolve3(closedValue);
+            }
+          };
+          const timer = setTimeout(() => {
+            try {
+              killer?.kill();
+            } catch {
+            }
+            fail2();
+          }, timeoutMs);
+          closed.then((value) => {
+            closedValue = value;
+            complete();
+          });
+          const fallback = () => {
+            try {
+              child.kill(platform === "win32" ? void 0 : "SIGKILL");
+            } catch {
+            }
+          };
           try {
-            killer?.kill();
-          } catch {
-          }
-          fail2();
-        }, timeoutMs);
-        closed.then((value) => {
-          closedValue = value;
-          complete();
-        });
-        const fallback = () => {
-          try {
-            child.kill(platform === "win32" ? void 0 : "SIGKILL");
-          } catch {
-          }
-        };
-        try {
-          if (platform === "win32" && child.pid) {
-            killer = spawnProcess("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true, stdio: "ignore" });
-            killer.once("error", () => {
-              fallback();
-              fail2();
-            });
-            killer.once("close", (code) => {
-              if (code === 0) {
-                treeConfirmed = true;
-                complete();
-              } else {
+            if (platform === "win32" && child.pid) {
+              killer = spawnProcess("taskkill.exe", ["/pid", String(child.pid), "/t", "/f"], { windowsHide: true, stdio: "ignore" });
+              killer.once("error", () => {
                 if (!ended) fallback();
                 fail2();
-              }
-            });
-          } else fallback();
-        } catch {
-          fallback();
-          if (!treeConfirmed) fail2();
-        }
-      });
+              });
+              killer.once("close", (code) => {
+                if (code === 0) {
+                  treeConfirmed = true;
+                  complete();
+                } else {
+                  if (!ended) fallback();
+                  fail2();
+                }
+              });
+            } else fallback();
+          } catch {
+            if (!ended) fallback();
+            if (!treeConfirmed) fail2();
+          }
+        });
+      };
+      stopping = stdinGraceMs > 0 && child.stdin ? closeStdinAndWait(child, closed, stdinGraceMs).then((exit) => exit ?? forceStop()) : forceStop();
       return stopping;
     }
   };
@@ -38229,7 +38248,7 @@ function discoverCodexModels({ binary, timeoutMs = 8e3, terminateTimeoutMs = 3e3
       settled = true;
       clearTimeout(timer);
       signal?.removeEventListener("abort", abort);
-      lifecycle.terminate({ timeoutMs: terminateTimeoutMs }).then(() => error62 ? reject(error62) : resolve3(value), reject);
+      lifecycle.terminate({ timeoutMs: terminateTimeoutMs, stdinGraceMs: APP_SERVER_EOF_GRACE_MS }).then(() => error62 ? reject(error62) : resolve3(value), reject);
     };
     const abort = () => finish(new Error("\u5DF2\u53D6\u6D88\u6A21\u578B\u5217\u8868\u67E5\u8BE2\u3002"));
     const timer = setTimeout(() => finish(new Error("\u6A21\u578B\u5217\u8868\u8BFB\u53D6\u8D85\u65F6\u3002")), timeoutMs);
@@ -38449,7 +38468,7 @@ function readCodexThreadContext({
       clearTimeout(timer);
       signal?.removeEventListener("abort", abort);
       pending = "";
-      lifecycle.terminate().then(() => {
+      lifecycle.terminate({ stdinGraceMs: APP_SERVER_EOF_GRACE_MS }).then(() => {
         if (signal?.aborted) reject(cancelled2());
         else error62 ? reject(error62) : resolve3(value);
       }, reject);

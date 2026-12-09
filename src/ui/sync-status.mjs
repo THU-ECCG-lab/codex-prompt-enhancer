@@ -1,6 +1,6 @@
 export function syncPresentation(sync, {live = false,enabled = true,refreshing = false,language = 'zh-CN'} = {}) {
   if (language === 'en') {
-    if(sync?.requiresReload||sync?.code==='PROCESS_EXIT_UNCONFIRMED')return {summary:'Process exit unconfirmed · save drafts, then reload the plugin',label:'Reload required'};
+    if(sync?.requiresReload||sync?.code==='PROCESS_EXIT_UNCONFIRMED')return {summary:'Background process exit unconfirmed. See the recovery instructions.',label:'Background paused'};
     if(refreshing)return {summary:'Checking recent dialogue…',label:'Updating'};
     if(sync?.status==='error')return {summary:'Update failed · previous context kept; retry is available',label:'Not synced'};
     if(!live||sync?.mode==='snapshot')return {summary:'Using a context snapshot · you can add notes',label:'Snapshot'};
@@ -11,7 +11,7 @@ export function syncPresentation(sync, {live = false,enabled = true,refreshing =
     const count=Number.isInteger(sync.turnCount)&&sync.turnCount>=0?'Latest '+sync.turnCount+(sync.turnCount===1?' turn':' turns'):'Recent dialogue';
     return {summary:count+' · '+time+(sync.partial?' · long context shortened':''),label:sync.partial?'Synced · shortened':'Chat synced'};
   }
-  if (sync?.requiresReload || sync?.code === 'PROCESS_EXIT_UNCONFIRMED') return {summary:'后台退出未确认 · 请先保存草稿，再重载插件',label:'需重载插件'};
+  if (sync?.requiresReload || sync?.code === 'PROCESS_EXIT_UNCONFIRMED') return {summary:'后台进程退出未确认，请按面板提示恢复。',label:'后台已暂停'};
   if (refreshing) return {summary:'正在检查最新对话…',label:'正在更新'};
   if (sync?.status === 'error') return {summary:'更新暂未成功 · 保留原背景，可重试',label:'暂未同步'};
   if (!live || sync?.mode === 'snapshot') return {summary:'使用背景快照 · 可手工补充',label:'背景快照'};

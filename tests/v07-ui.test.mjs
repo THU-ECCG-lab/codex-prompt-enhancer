@@ -116,6 +116,6 @@ test('v07 intent hints cover numbers, units, negation, discussion-to-action and 
 test('v07 unconfirmed process cleanup is visibly a reload requirement, not an ordinary retry',()=>{
   for(const sync of [{status:'error',code:'PROCESS_EXIT_UNCONFIRMED'},{status:'error',requiresReload:true}]) {
     const view=syncPresentation(sync,{live:true,enabled:true,refreshing:true});
-    assert.match(view.summary,/重载插件/);assert.doesNotMatch(view.summary,/可重试/);
+    assert.equal(view.label,'后台已暂停');assert.doesNotMatch(view.summary,/可重试/);
   }
 });

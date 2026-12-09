@@ -159,7 +159,7 @@ summary::-webkit-details-marker{display:none}
       <div class="revision-row"><div class="revision-actions" aria-label="原文与历史"><button id="restoreOriginal" type="button" class="text-button" disabled>恢复原文</button><button id="undo" type="button" class="text-button" disabled>撤销</button><button id="clearDraft" class="text-button" type="button">新问题</button></div><label class="check auto-check"><input type="checkbox" id="autoEnhance"><span>停顿后自动增强</span></label></div>
     </div>
     <p id="inputWarning" class="storage-warning" role="status" hidden></p>
-    <p id="reloadWarning" class="storage-warning" role="alert" hidden>后台进程退出状态未确认，已暂停新请求。请先复制或保存草稿，再重新加载插件；更新背景或重新连接不能解除此状态。</p>
+    <p id="reloadWarning" class="storage-warning" role="alert" hidden></p>
     <div class="notice" id="notice" role="status" aria-live="polite">正在检查连接。</div>
     <button id="acknowledgeCandidate" type="button" class="text-button review-alert" hidden>已核对，保留此稿</button>
     <button id="intentSummary" type="button" class="text-button review-alert" hidden></button>
@@ -24324,8 +24324,11 @@ var copy = new Map(Object.entries({
   "\u5DF2\u8BF7\u6C42\u5728\u5E94\u7528\u5185\u6301\u7EED\u6253\u5F00\uFF1B\u9762\u677F\u4F4D\u7F6E\u7531\u684C\u9762\u5E94\u7528\u5B89\u6392\u3002": "Requested a persistent in-app panel. The desktop app controls its position.",
   "\u589E\u5F3A\u670D\u52A1\u6682\u672A\u5C31\u7EEA\u3002": "The rewrite service is not ready.",
   "\u8FDE\u63A5\u5931\u8D25\u3002": "Connection failed.",
-  "\u540E\u53F0\u8FDB\u7A0B\u9000\u51FA\u72B6\u6001\u672A\u786E\u8BA4\uFF0C\u5DF2\u6682\u505C\u65B0\u8BF7\u6C42\u3002\u8BF7\u5148\u590D\u5236\u6216\u4FDD\u5B58\u8349\u7A3F\uFF0C\u518D\u91CD\u65B0\u52A0\u8F7D\u63D2\u4EF6\uFF1B\u66F4\u65B0\u80CC\u666F\u6216\u91CD\u65B0\u8FDE\u63A5\u4E0D\u80FD\u89E3\u9664\u6B64\u72B6\u6001\u3002": "The background process has not been confirmed stopped. New requests are paused. Copy or save drafts, then reload the plugin; refreshing context or reconnecting cannot clear this state.",
-  "\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u5DF2\u6682\u505C\u65B0\u8BF7\u6C42\u3002\u8BF7\u5148\u590D\u5236\u6216\u4FDD\u5B58\u8349\u7A3F\uFF0C\u518D\u91CD\u65B0\u52A0\u8F7D\u63D2\u4EF6\uFF1B\u91CD\u65B0\u8FDE\u63A5\u6216\u66F4\u65B0\u80CC\u666F\u4E0D\u80FD\u89E3\u9664\u6B64\u72B6\u6001\u3002": "The background process has not been confirmed stopped. New requests are paused. Copy or save drafts, then reload the plugin; reconnecting or refreshing context cannot clear this state.",
+  "\u540E\u53F0\u5DF2\u6682\u505C": "Background paused",
+  "\u540E\u53F0\u8FDB\u7A0B\u9000\u51FA\u672A\u786E\u8BA4\uFF0C\u5DF2\u6682\u505C\u589E\u5F3A\u3002": "Rewriting is paused because the background process has not been confirmed stopped.",
+  "\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8FDB\u7A0B\u5DF2\u9000\u51FA\u3002\u8BF7\u5148\u590D\u5236\u539F\u6587\u548C\u589E\u5F3A\u7A3F\uFF0C\u7136\u540E\u5B8C\u5168\u9000\u51FA\u684C\u9762\u5E94\u7528\u3002\u91CD\u65B0\u542F\u52A8\u540E\uFF0C\u5728\u539F\u804A\u5929\u4E2D\u6253\u5F00\u589E\u5F3A\u9762\u677F\u3002": "The background process has not been confirmed stopped. Copy the original and rewrite, then fully quit the desktop app. Relaunch it and reopen the panel in the original chat.",
+  "\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8FDB\u7A0B\u5DF2\u9000\u51FA\u3002\u8BF7\u5148\u590D\u5236\u539F\u6587\u548C\u589E\u5F3A\u7A3F\uFF0C\u7136\u540E\u91CD\u542F\u672C\u5730\u9884\u89C8\u670D\u52A1\u3002": "The background process has not been confirmed stopped. Copy the original and rewrite, then restart the local preview service.",
+  "\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8BFB\u53D6\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u5DF2\u6682\u505C\u65B0\u8BFB\u53D6\u3002": "New context reads are paused because the background reader has not been confirmed stopped.",
   "\u56FA\u5B9A\u7EA6\u675F\u8D85\u8FC7 1500 \u5B57\u7B26\uFF0C\u8BF7\u7CBE\u7B80\u540E\u518D\u751F\u6210\uFF1B\u539F\u6587\u4ECD\u4FDD\u7559\u3002": "Standing instructions exceed 1,500 characters. Shorten them before generating; the original is preserved.",
   "\u8865\u5145\u80CC\u666F\u8FC7\u957F\uFF0C\u8BF7\u7CBE\u7B80\uFF1B\u56FA\u5B9A\u7EA6\u675F\u4E0D\u4F1A\u88AB\u81EA\u52A8\u88C1\u6389\u3002": "Additional context is too long. Shorten it; standing instructions will not be silently truncated.",
   "\u5148\u5199\u4E0B\u4F60\u60F3\u95EE\u7684\u95EE\u9898\u3002": "Write your question first.",
@@ -24387,7 +24390,7 @@ function translateUI(text, language = "zh-CN", { diagnostic = false } = {}) {
   if (text.startsWith(preferencePrefix)) return copy.get(preferencePrefix) + " " + translateUI(text.slice(preferencePrefix.length), "en", { diagnostic: true });
   return diagnostic && /[\u3400-\u9fff]/u.test(text) ? "Service message (original): " + text : text;
 }
-var dynamicIds = new Set("settingsStorageWarning settingsSummary modelSelectionNote collapsePanel compareToggle panelActivity notice storageWarning reviewSummary usageSummary contextCount contextUpdated originalCount candidateCount fixedCount inputWarning intentSummary contextBudget originalStatus candidateStatus enhance stageDraft storageStatus syncStatus reviewAlert draftTarget diagnosticsText displayNote connectionText modelCatalogNote modelText".split(" "));
+var dynamicIds = new Set("settingsStorageWarning settingsSummary modelSelectionNote collapsePanel compareToggle panelActivity notice reloadWarning storageWarning reviewSummary usageSummary contextCount contextUpdated originalCount candidateCount fixedCount inputWarning intentSummary contextBudget originalStatus candidateStatus enhance stageDraft storageStatus syncStatus reviewAlert draftTarget diagnosticsText displayNote connectionText modelCatalogNote modelText".split(" "));
 function createUiTranslator(initialLanguage = "zh-CN") {
   let language = normalizeLanguage(initialLanguage);
   const records = /* @__PURE__ */ new Map();
@@ -24460,8 +24463,7 @@ var staticText = [
   ['label[for="effortSelect"]', "\u63A8\u7406\u5F3A\u5EA6"],
   ['#themeSelect option[value="system"]', "\u8DDF\u968F\u7CFB\u7EDF"],
   ['#themeSelect option[value="light"]', "\u6D45\u8272"],
-  ['#themeSelect option[value="dark"]', "\u6DF1\u8272"],
-  ["#reloadWarning", "\u540E\u53F0\u8FDB\u7A0B\u9000\u51FA\u72B6\u6001\u672A\u786E\u8BA4\uFF0C\u5DF2\u6682\u505C\u65B0\u8BF7\u6C42\u3002\u8BF7\u5148\u590D\u5236\u6216\u4FDD\u5B58\u8349\u7A3F\uFF0C\u518D\u91CD\u65B0\u52A0\u8F7D\u63D2\u4EF6\uFF1B\u66F4\u65B0\u80CC\u666F\u6216\u91CD\u65B0\u8FDE\u63A5\u4E0D\u80FD\u89E3\u9664\u6B64\u72B6\u6001\u3002"]
+  ['#themeSelect option[value="dark"]', "\u6DF1\u8272"]
 ];
 var prefixes = [["#fixedDetails > summary", "\u56FA\u5B9A\u7EA6\u675F"], ["#contextDetails > summary", "\u4E0A\u4E0B\u6587"], ["#reviewDetails > summary", "\u6539\u52A8\u4E0E\u5047\u8BBE"], ["#diagnosticsDetails > summary", "\u8349\u7A3F\u4E0E\u5360\u7528"], ["#settingsDetails > summary", "\u5916\u89C2\u4E0E\u6A21\u578B"]];
 var attributes = [
@@ -25112,7 +25114,7 @@ async function adoptReviewedDraft({ getState, getEditVersion, refresh, deliver }
 // src/ui/sync-status.mjs
 function syncPresentation(sync, { live = false, enabled = true, refreshing: refreshing2 = false, language = "zh-CN" } = {}) {
   if (language === "en") {
-    if (sync?.requiresReload || sync?.code === "PROCESS_EXIT_UNCONFIRMED") return { summary: "Process exit unconfirmed \xB7 save drafts, then reload the plugin", label: "Reload required" };
+    if (sync?.requiresReload || sync?.code === "PROCESS_EXIT_UNCONFIRMED") return { summary: "Background process exit unconfirmed. See the recovery instructions.", label: "Background paused" };
     if (refreshing2) return { summary: "Checking recent dialogue\u2026", label: "Updating" };
     if (sync?.status === "error") return { summary: "Update failed \xB7 previous context kept; retry is available", label: "Not synced" };
     if (!live || sync?.mode === "snapshot") return { summary: "Using a context snapshot \xB7 you can add notes", label: "Snapshot" };
@@ -25123,7 +25125,7 @@ function syncPresentation(sync, { live = false, enabled = true, refreshing: refr
     const count2 = Number.isInteger(sync.turnCount) && sync.turnCount >= 0 ? "Latest " + sync.turnCount + (sync.turnCount === 1 ? " turn" : " turns") : "Recent dialogue";
     return { summary: count2 + " \xB7 " + time4 + (sync.partial ? " \xB7 long context shortened" : ""), label: sync.partial ? "Synced \xB7 shortened" : "Chat synced" };
   }
-  if (sync?.requiresReload || sync?.code === "PROCESS_EXIT_UNCONFIRMED") return { summary: "\u540E\u53F0\u9000\u51FA\u672A\u786E\u8BA4 \xB7 \u8BF7\u5148\u4FDD\u5B58\u8349\u7A3F\uFF0C\u518D\u91CD\u8F7D\u63D2\u4EF6", label: "\u9700\u91CD\u8F7D\u63D2\u4EF6" };
+  if (sync?.requiresReload || sync?.code === "PROCESS_EXIT_UNCONFIRMED") return { summary: "\u540E\u53F0\u8FDB\u7A0B\u9000\u51FA\u672A\u786E\u8BA4\uFF0C\u8BF7\u6309\u9762\u677F\u63D0\u793A\u6062\u590D\u3002", label: "\u540E\u53F0\u5DF2\u6682\u505C" };
   if (refreshing2) return { summary: "\u6B63\u5728\u68C0\u67E5\u6700\u65B0\u5BF9\u8BDD\u2026", label: "\u6B63\u5728\u66F4\u65B0" };
   if (sync?.status === "error") return { summary: "\u66F4\u65B0\u6682\u672A\u6210\u529F \xB7 \u4FDD\u7559\u539F\u80CC\u666F\uFF0C\u53EF\u91CD\u8BD5", label: "\u6682\u672A\u540C\u6B65" };
   if (!live || sync?.mode === "snapshot") return { summary: "\u4F7F\u7528\u80CC\u666F\u5FEB\u7167 \xB7 \u53EF\u624B\u5DE5\u8865\u5145", label: "\u80CC\u666F\u5FEB\u7167" };
@@ -25342,7 +25344,10 @@ function requireReload() {
   syncInfo = { ...syncInfo, status: "error", code: "PROCESS_EXIT_UNCONFIRMED", requiresReload: true };
   lifecycle.clearTimeout(reconnectTimer);
   reconnectTimer = void 0;
-  notice("\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u5DF2\u6682\u505C\u65B0\u8BF7\u6C42\u3002\u8BF7\u5148\u590D\u5236\u6216\u4FDD\u5B58\u8349\u7A3F\uFF0C\u518D\u91CD\u65B0\u52A0\u8F7D\u63D2\u4EF6\uFF1B\u91CD\u65B0\u8FDE\u63A5\u6216\u66F4\u65B0\u80CC\u666F\u4E0D\u80FD\u89E3\u9664\u6B64\u72B6\u6001\u3002", true);
+  setUiText(elements.connectionText, "\u540E\u53F0\u5DF2\u6682\u505C");
+  elements.connectionDot.className = "status-dot error";
+  setUiText(elements.reloadWarning, bridge?.isHost === false ? "\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8FDB\u7A0B\u5DF2\u9000\u51FA\u3002\u8BF7\u5148\u590D\u5236\u539F\u6587\u548C\u589E\u5F3A\u7A3F\uFF0C\u7136\u540E\u91CD\u542F\u672C\u5730\u9884\u89C8\u670D\u52A1\u3002" : "\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8FDB\u7A0B\u5DF2\u9000\u51FA\u3002\u8BF7\u5148\u590D\u5236\u539F\u6587\u548C\u589E\u5F3A\u7A3F\uFF0C\u7136\u540E\u5B8C\u5168\u9000\u51FA\u684C\u9762\u5E94\u7528\u3002\u91CD\u65B0\u542F\u52A8\u540E\uFF0C\u5728\u539F\u804A\u5929\u4E2D\u6253\u5F00\u589E\u5F3A\u9762\u677F\u3002");
+  notice("\u540E\u53F0\u8FDB\u7A0B\u9000\u51FA\u672A\u786E\u8BA4\uFF0C\u5DF2\u6682\u505C\u589E\u5F3A\u3002", true);
 }
 function storageWarning(text) {
   setUiText(elements.storageWarning, text);
@@ -25460,7 +25465,10 @@ function render({ review = true } = {}) {
   const packet = state.contextPacket || {};
   const projectText = [packet.projectSummary, packet.projectRules].filter(Boolean).join("\n\n");
   const live = state.contextPacket?.threadSource === "codex" && !!state.contextPacket?.chatId;
-  const synchronization = syncPresentation(syncInfo, { live, enabled: elements.autoSync.checked, refreshing: !!refreshing, language: ui.language });
+  const synchronization = syncPresentation(
+    reloadRequired ? { requiresReload: true } : syncInfo,
+    { live, enabled: elements.autoSync.checked, refreshing: !!refreshing, language: ui.language }
+  );
   setUiText(elements.contextCount, synchronization.label);
   elements.projectName.textContent = projectText ? packet.projectId || t("\u5DF2\u63D0\u4F9B\u9879\u76EE\u5FEB\u7167") : t("\u672A\u63D0\u4F9B\u9879\u76EE\u80CC\u666F");
   elements.projectContext.textContent = projectText;
@@ -25484,7 +25492,8 @@ function render({ review = true } = {}) {
   elements.inputWarning.hidden = !tooLong;
   setUiText(elements.inputWarning, tooLong ? "\u5185\u5BB9\u8D85\u51FA\u8BF7\u6C42\u8303\u56F4\uFF1A\u539F\u6587 20000\u3001\u5019\u9009 30000\u3001\u56FA\u5B9A\u7EA6\u675F 1500 \u5B57\u7B26\u3002\u5B8C\u6574\u6587\u5B57\u4ECD\u4FDD\u7559\uFF0C\u8BF7\u590D\u5236\u540E\u7CBE\u7B80\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u622A\u65AD\u3002" : "");
   elements.acknowledgeCandidate.hidden = !state.candidateStale || !state.candidate;
-  elements.acknowledgeCandidate.disabled = composing || preparing || requestBusy || stageBusy;
+  elements.acknowledgeCandidate.disabled = reloadRequired || composing || preparing || requestBusy || stageBusy;
+  elements.autoEnhance.disabled = reloadRequired;
   elements.copyOriginal.disabled = !state.input;
   elements.copyCandidate.disabled = !state.candidate;
   if (renderedCounts.hintInput !== state.input || renderedCounts.hintCandidate !== state.candidate) {
@@ -25506,7 +25515,7 @@ function render({ review = true } = {}) {
   elements.cancel.disabled = !!activeCall?.cancelled;
   elements.restoreOriginal.disabled = state.original === null || state.original !== state.input;
   elements.undo.disabled = !state.history.length;
-  elements.stageDraft.disabled = !bridge || stageBusy || preparing || composing || !!adoptedLabel || !state.candidate.trim() || state.candidateStale || !!state.pending || state.candidate.length > CANDIDATE_LIMIT;
+  elements.stageDraft.disabled = !bridge || reloadRequired || stageBusy || preparing || composing || !!adoptedLabel || !state.candidate.trim() || state.candidateStale || !!state.pending || state.candidate.length > CANDIDATE_LIMIT;
   setUiText(elements.stageDraft, stageBusy ? "\u6B63\u5728\u6838\u5BF9\u80CC\u666F\u2026" : adoptedLabel ? bridge?.isHost ? "\u5DF2\u52A0\u5165\u8349\u7A3F" : "\u5DF2\u590D\u5236" : bridge?.isHost === false ? "\u590D\u5236\u5019\u9009\u7A3F" : "\u91C7\u7528\u4E3A\u8349\u7A3F");
   elements.clearDraft.disabled = !state.input && !state.candidate;
   setUiText(elements.storageStatus, stableScope ? "\u8349\u7A3F\u6309\u7ED1\u5B9A\u7684\u804A\u5929\u4FDD\u5B58" : "\u8349\u7A3F\u6309\u672C\u9762\u677F\u4FDD\u5B58\uFF0C\u53EF\u6062\u590D");
@@ -25547,8 +25556,12 @@ async function refreshContext({ quiet = true, forceRead = false } = {}) {
       const oldRevision = target.contextRevision;
       bindContext(target, data);
       syncInfo = data.sync;
-      if (data.sync?.requiresReload || data.sync?.code === "PROCESS_EXIT_UNCONFIRMED") requireReload();
       sourceDefaults = data.contextPacket?.sources || [];
+      if (data.sync?.requiresReload || data.sync?.code === "PROCESS_EXIT_UNCONFIRMED") {
+        requireReload();
+        persist();
+        return false;
+      }
       if (target.contextRevision !== oldRevision) {
         automatic.cancel();
         if (activeCall) void cancelActive({ quiet: true });
@@ -25609,7 +25622,7 @@ async function enhance({ forceRegenerate = false } = {}) {
   render();
   if (!fresh || state !== targetState || targetState.input !== requestedOriginal || interactionRevision !== beforePrepare || composing) {
     automatic.busy(false);
-    if (!fresh && state === targetState) notice("\u80CC\u666F\u66F4\u65B0\u672A\u5B8C\u6210\uFF0C\u672A\u8C03\u7528\u6A21\u578B\u3002\u8BF7\u70B9\u51FB\u201C\u66F4\u65B0\u80CC\u666F\u201D\u540E\u91CD\u8BD5\u3002", true);
+    if (!fresh && state === targetState && !reloadRequired) notice("\u80CC\u666F\u66F4\u65B0\u672A\u5B8C\u6210\uFF0C\u672A\u8C03\u7528\u6A21\u578B\u3002\u8BF7\u70B9\u51FB\u201C\u66F4\u65B0\u80CC\u666F\u201D\u540E\u91CD\u8BD5\u3002", true);
     return;
   }
   const token = beginRequest(targetState, crypto.randomUUID());
@@ -25638,7 +25651,7 @@ async function enhance({ forceRegenerate = false } = {}) {
     recordInference(targetState, { model: { requested: call.modelConfig.model || configuredModel }, requestedEffort: call.modelConfig.effort, usage: null, ...error62?.inference, status: call.cancelled || error62?.inference?.cancelled ? "cancelled" : "failed" }, token.original);
     if (state === targetState && targetState.pending?.id === token.id) {
       cancelRequest(targetState);
-      notice(error62?.message || "\u589E\u5F3A\u672A\u5B8C\u6210\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002", true);
+      if (!reloadRequired) notice(error62?.message || "\u589E\u5F3A\u672A\u5B8C\u6210\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002", true);
     }
   } finally {
     if (activeCall === call) {
@@ -25749,14 +25762,16 @@ listen(elements.fixedConstraints, "input", (event) => {
   scheduleAutomatic();
 });
 listen(elements.acknowledgeCandidate, "click", async () => {
-  if (composing || requestBusy || preparing || stageBusy) return;
+  if (reloadRequired || composing || requestBusy || preparing || stageBusy) return;
   const target = state, revision = state.contextRevision;
   stopAutomatic();
   const reviewVersion = interactionRevision;
   preparing = true;
   render();
   try {
-    if (!await refreshContext({ forceRead: true }) || target !== state || target.contextRevision !== revision || interactionRevision !== reviewVersion) {
+    const fresh = await refreshContext({ forceRead: true });
+    if (reloadRequired) return;
+    if (!fresh || target !== state || target.contextRevision !== revision || interactionRevision !== reviewVersion) {
       notice("\u6838\u5BF9\u671F\u95F4\u80CC\u666F\u6216\u6587\u5B57\u6709\u53D8\u5316\uFF0C\u8BF7\u67E5\u770B\u6700\u65B0\u80CC\u666F\u540E\u518D\u6B21\u786E\u8BA4\u3002", true);
       return;
     }
@@ -25919,7 +25934,7 @@ listen(elements.reviewAlert, "click", () => {
 });
 listen(elements.stageDraft, "click", async () => {
   if (!composing) syncOriginalEditor();
-  if (composing || stageBusy || preparing || requestBusy || adoptedLabel) return;
+  if (reloadRequired || composing || stageBusy || preparing || requestBusy || adoptedLabel) return;
   stopAutomatic();
   const target = state;
   try {
@@ -25934,7 +25949,7 @@ listen(elements.stageDraft, "click", async () => {
       if (displayMode === "inline") setCollapsed(true);
     }
   } catch (error62) {
-    if (state === target) notice(error62?.message || "\u672A\u80FD\u91C7\u7528\u8349\u7A3F\uFF0C\u8BF7\u91CD\u8BD5\u3002", true);
+    if (state === target && !reloadRequired) notice(error62?.message || "\u672A\u80FD\u91C7\u7528\u8349\u7A3F\uFF0C\u8BF7\u91CD\u8BD5\u3002", true);
   } finally {
     stageBusy = false;
     automatic.busy(false);
@@ -25978,6 +25993,7 @@ async function connect({ manual = false } = {}) {
       setUiText(elements.displayNote, data.mode === "fullscreen" ? "\u6301\u7EED\u9762\u677F \xB7 \u91C7\u7528\u540E\u4FDD\u6301\u6253\u5F00" : "\u53EF\u7528\u201C\u6301\u7EED\u6253\u5F00\u201D\u5207\u6362\u5230\u5E94\u7528\u9762\u677F");
     } });
     const status = await bridge.status();
+    if (reloadRequired || lifecycle.disposed) return;
     backendReady = !!status.ready;
     if (!backendReady) throw new Error(status.message || "\u589E\u5F3A\u670D\u52A1\u6682\u672A\u5C31\u7EEA\u3002");
     reconnectAttempts = 0;
@@ -26007,12 +26023,16 @@ async function connect({ manual = false } = {}) {
     if (!bridge.isHost) setUiText(elements.stageDraft, "\u590D\u5236\u5019\u9009\u7A3F");
     notice(backendReady ? unavailablePreference ? "\u4E4B\u524D\u4FDD\u5B58\u7684\u6A21\u578B\u914D\u7F6E\u5F53\u524D\u4E0D\u53EF\u9009\u3002\u8BF7\u5C55\u5F00\u201C\u5916\u89C2\u4E0E\u6A21\u578B\u201D\u786E\u8BA4\u65B0\u914D\u7F6E\uFF0C\u518D\u751F\u6210\u5019\u9009\u3002" : "\u5199\u4E0B\u95EE\u9898\uFF0C\u5148\u751F\u6210\u4E00\u4EFD\u53EF\u5BA1\u9605\u7684\u589E\u5F3A\u7A3F\u3002" : status.message || "\u8BF7\u914D\u7F6E\u589E\u5F3A\u670D\u52A1\u3002\u539F\u6587\u7F16\u8F91\u4E0E\u590D\u539F\u4ECD\u53EF\u4F7F\u7528\u3002", !backendReady);
   } catch (error62) {
+    if (reloadRequired || lifecycle.disposed) return;
+    if (error62?.code === "PROCESS_EXIT_UNCONFIRMED") {
+      requireReload();
+      return;
+    }
     backendReady = false;
     setUiText(elements.connectionText, "\u672A\u8FDE\u63A5");
     elements.connectionDot.className = "status-dot error";
     notice((error62?.message || "\u8FDE\u63A5\u5931\u8D25\u3002") + " \u539F\u6587\u4ECD\u4FDD\u7559\uFF0C\u53EF\u70B9\u201C\u91CD\u65B0\u8FDE\u63A5\u201D\u3002", true);
-    if (error62?.code === "PROCESS_EXIT_UNCONFIRMED") requireReload();
-    if (!reloadRequired && reconnectAttempts < 2) {
+    if (reconnectAttempts < 2) {
       const delay = [5e3, 15e3][reconnectAttempts++];
       reconnectTimer = lifecycle.timeout(() => {
         reconnectTimer = void 0;

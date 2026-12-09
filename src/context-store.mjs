@@ -171,7 +171,7 @@ export function createContextStore({ maxEntries = 24, maxBytes = 2 * 1024 * 1024
         if (job.controller.signal.aborted || error.code === 'CONTEXT_REFRESH_CANCELLED') throw cancelled();
         const requiresReload = error.code === 'PROCESS_EXIT_UNCONFIRMED';
         const next = {...entry,sync:{mode:'live',status:'error',checkedAt,requiresReload,
-          message:requiresReload ? '无法确认后台读取进程已退出，已暂停新读取。请先复制或保存草稿，再重新加载插件；更新背景不能解除此状态。' : '未能更新绑定聊天，已保留原背景。',
+          message:requiresReload ? '无法确认后台读取进程已退出，已暂停新读取。' : '未能更新绑定聊天，已保留原背景。',
           code:error.code || 'CONTEXT_READ_FAILED'}};
         save(next); return {...structuredClone(next),restored,changed:false};
       }
