@@ -1,10 +1,10 @@
 # Upgrading / 升级指南
 
-[简体中文](#简体中文) · [English](#english) · [安装](installation.md) · [v1.0.1 Release](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.1)
+[简体中文](#简体中文) · [English](#english) · [安装](installation.md) · [v1.0.2 Release](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.2)
 
 ## 简体中文
 
-当前正式版为 **v1.0.1**，main 与 Release 版本一致。升级通常**不需要先卸载插件**。先下载并校验目标正式包，确认 Release／标签实际存在，保留旧包，并记录当前来源与版本：
+当前正式版为 **v1.0.2**。升级通常**不需要先卸载插件**。先下载并校验目标正式包，确认 Release／标签实际存在，保留旧包，并记录当前来源与版本：
 
 ```powershell
 codex --version
@@ -16,14 +16,14 @@ codex plugin list --json
 
 ### 同一公开 Git 来源
 
-**已固定在 v1.0.0 或 v1.0.1-rc.3 标签：**刷新会继续使用旧 ref；直接用不同 ref 再添加同名 marketplace 会冲突。[官方对应测试](https://github.com/openai/codex/blob/main/codex-rs/cli/tests/marketplace_add.rs)
+**已固定在旧版本标签：**刷新会继续使用旧 ref；直接用不同 ref 再添加同名 marketplace 会冲突。[官方对应测试](https://github.com/openai/codex/blob/main/codex-rs/cli/tests/marketplace_add.rs)
 
 确认新包、环境、备份和原 ref 记录就绪后，按下面步骤逐个执行，任何一步失败就停止：
 
 1. 仅移除本项目的来源登记：`codex plugin marketplace remove codex-prompt-enhancer`。
-2. 成功后登记正式标签：`codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.1`。
+2. 成功后登记正式标签：`codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.2`。
 3. 成功后安装同一标识：`codex plugin add research-prompt-preview@codex-prompt-enhancer`。
-4. 用 `codex plugin list --json` 核对来源、版本 `1.0.1` 和启用状态。
+4. 用 `codex plugin list --json` 核对来源、版本 `1.0.2` 和启用状态。
 
 `marketplace remove` 移除来源登记与 marketplace 快照，**不同于 `plugin remove` 卸载插件**；官方实现保留已安装插件缓存，但这不保证桌面草稿迁移。[移除来源实现](https://github.com/openai/codex/blob/main/codex-rs/core-plugins/src/marketplace_remove.rs) · [缓存保留测试](https://github.com/openai/codex/blob/main/codex-rs/cli/tests/plugin_cli.rs)
 
@@ -41,13 +41,13 @@ codex plugin list --json
 
 核对新版本后正常完全退出目标桌面，等待该实例及退出中的辅助进程自然结束，再重开原聊天的面板。旧面板不会自动替换代码；检查原文、候选、固定约束和背景绑定。不要强制结束所有 Codex 进程或清空宿主存储。
 
-若升级失败，先停止并保存当前内容，再恢复已记录的原来源。Git 回退可先确认 [v1.0.0 Release](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.0)可用，按前述逐步流程把 ref 改回 `v1.0.0`；若来源已被移除，不重复移除。ZIP 回退重新登记保留的旧根目录，再安装同一插件标识。**v1.0.0 的已知 Windows npm 启动缺陷仍在，回退不是超时或桌面弹窗的修复。** 草稿回退未完成完整桌面验收。
+若升级失败，先停止并保存当前内容，再恢复已记录的原来源。Git 回退时按前述步骤恢复升级前记录的标签，例如 `v1.0.1`。ZIP 回退时重新登记保留的旧根目录，再安装同一插件标识。回退到 v1.0.1 后可能再次出现本次修复所针对的后台退出误报。草稿回退尚待真实桌面验收。
 
 正式发布不表示完整真实模型／桌面验收已经通过。超时请依据[故障诊断](troubleshooting.md)核对；高推理档与长输入可能增加耗时，但不能单凭超时认定原因。
 
 ## English
 
-The current stable version is **v1.0.1**, matching main and the Release. You normally **do not need to uninstall the plugin first**. Download and verify the target package, confirm that the Release/tag exists, retain the old package, and record current sources and versions:
+The current stable version is **v1.0.2**. You normally **do not need to uninstall the plugin first**. Download and verify the target package, confirm that the Release/tag exists, retain the old package, and record current sources and versions:
 
 ```powershell
 codex --version
@@ -59,14 +59,14 @@ Preserve originals, rewrites, standing instructions, unsent drafts and settings.
 
 ### Same public Git source
 
-**Pinned to v1.0.0 or v1.0.1-rc.3:** refreshing retains the old ref; adding a different ref under the same marketplace name conflicts. [Official test](https://github.com/openai/codex/blob/main/codex-rs/cli/tests/marketplace_add.rs)
+**Pinned to an older tag:** refreshing retains the old ref; adding a different ref under the same marketplace name conflicts. [Official test](https://github.com/openai/codex/blob/main/codex-rs/cli/tests/marketplace_add.rs)
 
 After verifying the package/environment, preserving your work and recording the previous ref, perform these steps individually. Stop on any failure:
 
 1. Remove only this source registration: `codex plugin marketplace remove codex-prompt-enhancer`.
-2. After success, register the stable tag: `codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.1`.
+2. After success, register the stable tag: `codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.2`.
 3. After success, install the same identifier: `codex plugin add research-prompt-preview@codex-prompt-enhancer`.
-4. Use `codex plugin list --json` to verify source, version `1.0.1` and enabled state.
+4. Use `codex plugin list --json` to verify source, version `1.0.2` and enabled state.
 
 `marketplace remove` removes the registration and marketplace snapshot, **unlike `plugin remove`, which uninstalls the plugin**. Official implementation preserves installed plugin caches, but this does not guarantee desktop draft migration. [Implementation](https://github.com/openai/codex/blob/main/codex-rs/core-plugins/src/marketplace_remove.rs) · [Cache test](https://github.com/openai/codex/blob/main/codex-rs/cli/tests/plugin_cli.rs)
 
@@ -84,6 +84,6 @@ The plugin retains its draft/preference format and can read compatible records i
 
 After verifying the new version, quit the intended desktop normally, let it and its exiting helpers finish, then reopen the panel in the original chat. The old panel does not replace its code automatically. Check text, standing instructions and context binding; do not force-stop every Codex process or clear host storage.
 
-If upgrading fails, stop, preserve current work and restore the recorded source. For Git rollback, first confirm the [v1.0.0 Release](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.0), then repeat the individual source-switching steps with ref `v1.0.0`; skip removal when the registration is already absent. For ZIP, re-register the retained old root and install the same plugin identifier. **v1.0.0 retains its known Windows npm launcher defect; rollback does not fix timeouts or the desktop dialog.** Complete desktop verification of draft rollback is outstanding.
+If upgrading fails, stop, preserve current work and restore the recorded source. For Git rollback, repeat the source-switching steps with your previous tag, such as `v1.0.1`. For ZIP, re-register the retained old root and install the same plugin identifier. The Windows cleanup race fixed here can recur on v1.0.1. Desktop verification of draft recovery after rollback remains pending.
 
 Stable publication does not establish complete real-model/desktop acceptance. Use [diagnostics](troubleshooting.md) for timeouts; high effort and long input can increase latency, but timeout alone does not identify the cause.

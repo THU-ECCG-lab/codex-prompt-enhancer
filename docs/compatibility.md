@@ -4,7 +4,7 @@
 
 ## Supported environment
 
-**v1.0.1 is the current release.** Windows with a compatible Codex desktop host is the initial support target. Automated validation is complete for the checks described below; real-desktop installation, upgrades and draft restoration have not been comprehensively verified across supported environments.
+**v1.0.2 is the current release.** Windows with a compatible Codex desktop host is the initial support target. Automated validation is complete for the checks described below; real-desktop installation, upgrades and draft restoration have not been comprehensively verified across supported environments.
 
 Required components:
 
@@ -20,7 +20,7 @@ The CLI must provide `codex plugin marketplace` and `codex plugin add`. Node.js 
 | Browser with a synthetic host | Automated UI validation, not evidence of real-desktop integration |
 | macOS or Linux Codex desktop | Not validated by this release |
 | Codex CLI without a graphical host | Backend/development use; no persistent graphical panel by itself |
-| ChatGPT web/mobile or another MCP client | No compatibility guarantee; local chat and draft interfaces may be absent |
+| ChatGPT Chat (including desktop), web/mobile or another MCP client | Outside the supported environment for this release |
 
 The panel requests persistent in-app display. Its exact placement, size and lifecycle are controlled by the host. The intended workflow is to keep the main chat active while using a persistent side panel, without opening a separate browser window.
 
@@ -28,7 +28,7 @@ The panel requests persistent in-app display. Its exact placement, size and life
 
 Completed automated checks cover:
 
-- The offline test suite, including launch resolution, diagnostics, cancellation, request identity and draft state.
+- The offline test suite, including launch resolution, consecutive Windows context reads, diagnostics, cancellation, request identity and draft state.
 - Build output, package inventory and SHA-256 integrity.
 - Packaged MCP server smoke checks using synthetic inputs.
 - A synthetic-host browser suite covering context refresh, exact original restoration, undo, language/theme settings, model evidence and unsent draft adoption.
@@ -37,7 +37,7 @@ These checks do not use real model inference or real chat content. They are not 
 
 CLI launcher checks have exercised official npm Codex 0.173.0 and native Codex 0.171.0-alpha.13.2. The npm-only PATH route was also checked. These observations establish launch and command-capability behavior for those tested versions, not model permissions, network connectivity or every later CLI version.
 
-Use the [desktop verification checklist](desktop-acceptance.md) to record host-specific results. Publishing v1.0.1 does not turn an untested item into a pass.
+Use the [desktop verification checklist](desktop-acceptance.md) to record host-specific results.
 
 ## Installation preflight
 
@@ -108,7 +108,7 @@ Different marketplaces are different installation sources even when they contain
 
 Open panels do not hot-reload after installation. Save work, normally exit and reopen the desktop host, then open the updated panel in the intended chat.
 
-For ordinary connection failures, use reconnect/context refresh. If process exit is unconfirmed, save the draft and follow the reload instructions rather than repeatedly bypassing the stop condition.
+For ordinary connection failures, use reconnect or context refresh. If the panel reports an unconfirmed process exit, copy the original and rewrite, quit the desktop app completely, then relaunch and open the panel in the same Codex chat.
 
 ## Public compatibility contract
 
@@ -118,7 +118,7 @@ Internal source layout and fixtures are not a stable programming API. Host inter
 
 ## 中文要点
 
-- 当前正式版为 **v1.0.1**，首要支持目标为兼容的 Windows Codex 桌面端。自动化、包完整性与模拟宿主检查已完成；真实桌面安装、升级和草稿恢复尚未全面验证。
+- 当前正式版为 **v1.0.2**，首要支持目标为兼容的 Windows Codex 桌面端本地会话。ChatGPT 的 Chat 模式不在支持范围内。自动化、包完整性与模拟宿主检查已完成；真实桌面安装、升级和草稿恢复尚未全面验证。
 - 需要 Node.js 22+、兼容的本机 Codex CLI 和宿主接口。安装可先完成，增强前需要可用认证与模型权限；预检通过不代表网络或模型调用成功。
 - 在解压包根目录运行 `node scripts/install.mjs --check`，已有安装按[升级指南](upgrading.md#简体中文)处理。不同来源可能改变存储范围，先备份，不同时启用重复副本。
 - 保留主聊天与持续侧栏方式，自动更新已绑定聊天的近期背景；只增强、不执行原问题，保留原文和撤销，采用后仍由用户手动发送。

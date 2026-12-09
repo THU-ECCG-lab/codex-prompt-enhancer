@@ -6,7 +6,7 @@
 
 Codex Prompt Enhancer 为支持相关能力的 Codex 桌面客户端提供持续显示的应用内面板。主聊天继续工作，面板中整理下一条问题：输入原文、生成和编辑增强稿、恢复或撤销，最后采用为草稿，**仍由你手动发送**。
 
-**当前正式版：[v1.0.1](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.1)。**main 与 Release 使用同一版本的程序。本版改善 Windows npm 启动、环境检查、失败诊断和模型标签。自动化与模拟宿主检查不等于真实模型调用及完整桌面验收，后两者尚未完成验证。本项目独立维护，不是 OpenAI 或腾讯的官方插件。
+**当前正式版 [v1.0.2](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.2)。**本次修复 Windows 上后台进程正常退出后被误判、导致面板无法更新背景或生成增强稿的问题。请在 Codex 桌面端的本地聊天中使用。ChatGPT 的 Chat 模式暂不在支持范围内。已验证内容见[兼容性说明](docs/compatibility.md#validation-results)。本项目独立维护。
 
 <img src="docs/images/panel-zh.png" width="420" alt="中文提问增强面板，使用合成示例展示原文与手动采用操作">
 
