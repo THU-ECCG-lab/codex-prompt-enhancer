@@ -27,6 +27,7 @@ function protocolSpawn() {
   return (binary, args, options) => {
     assertInvocation(binary, args, options, ['app-server', '--listen', 'stdio://']);
     const child = fakeChild();
+    child.stdin.once('finish', () => queueMicrotask(() => child.emit('close', 0)));
     child.stdin = new Writable({ write(chunk, _encoding, done) {
       const request = JSON.parse(chunk); done(); let result;
       if (request.method === 'initialize') result = {};

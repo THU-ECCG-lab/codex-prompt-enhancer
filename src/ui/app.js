@@ -165,7 +165,12 @@ function requireReload() {
   reloadRequired = true; backendReady = false; stopAutomatic();
   syncInfo = {...syncInfo,status:'error',code:'PROCESS_EXIT_UNCONFIRMED',requiresReload:true};
   lifecycle.clearTimeout(reconnectTimer); reconnectTimer = undefined;
-  notice('无法确认后台进程已退出，已暂停新请求。请先复制或保存草稿，再重新加载插件；重新连接或更新背景不能解除此状态。',true);
+  setUiText(elements.connectionText,'后台已暂停');
+  elements.connectionDot.className = 'status-dot error';
+  setUiText(elements.reloadWarning, bridge?.isHost === false
+    ? '无法确认后台进程已退出。请先复制原文和增强稿，然后重启本地预览服务。'
+    : '无法确认后台进程已退出。请先复制原文和增强稿，然后完全退出桌面应用。重新启动后，在原聊天中打开增强面板。');
+  notice('后台进程退出未确认，已暂停增强。',true);
 }
 function storageWarning(text) { setUiText(elements.storageWarning, text); elements.storageWarning.hidden = !text; }
 function persist() {
@@ -254,7 +259,8 @@ function render({ review = true } = {}) {
   const packet = state.contextPacket || {};
   const projectText = [packet.projectSummary, packet.projectRules].filter(Boolean).join('\n\n');
   const live = state.contextPacket?.threadSource === 'codex' && !!state.contextPacket?.chatId;
-  const synchronization = syncPresentation(syncInfo,{live,enabled:elements.autoSync.checked,refreshing:!!refreshing,language:ui.language});
+  const synchronization = syncPresentation(reloadRequired ? {requiresReload:true} : syncInfo,
+    {live,enabled:elements.autoSync.checked,refreshing:!!refreshing,language:ui.language});
   setUiText(elements.contextCount, synchronization.label);
   elements.projectName.textContent = projectText ? packet.projectId || t('已提供项目快照') : t('未提供项目背景');
   elements.projectContext.textContent = projectText;
@@ -269,7 +275,8 @@ function render({ review = true } = {}) {
   elements.inputWarning.hidden = !tooLong;
   setUiText(elements.inputWarning, tooLong ? '内容超出请求范围：原文 20000、候选 30000、固定约束 1500 字符。完整文字仍保留，请复制后精简；不会自动截断。' : '');
   elements.acknowledgeCandidate.hidden = !state.candidateStale || !state.candidate;
-  elements.acknowledgeCandidate.disabled = composing || preparing || requestBusy || stageBusy;
+  elements.acknowledgeCandidate.disabled = reloadRequired || composing || preparing || requestBusy || stageBusy;
+  elements.autoEnhance.disabled = reloadRequired;
   elements.copyOriginal.disabled = !state.input;
   elements.copyCandidate.disabled = !state.candidate;
   if (renderedCounts.hintInput !== state.input || renderedCounts.hintCandidate !== state.candidate) {
@@ -290,7 +297,7 @@ function render({ review = true } = {}) {
   elements.cancel.disabled = !!activeCall?.cancelled;
   elements.restoreOriginal.disabled = state.original === null || state.original !== state.input;
   elements.undo.disabled = !state.history.length;
-  elements.stageDraft.disabled = !bridge || stageBusy || preparing || composing || !!adoptedLabel || !state.candidate.trim() || state.candidateStale || !!state.pending || state.candidate.length > CANDIDATE_LIMIT;
+  elements.stageDraft.disabled = !bridge || reloadRequired || stageBusy || preparing || composing || !!adoptedLabel || !state.candidate.trim() || state.candidateStale || !!state.pending || state.candidate.length > CANDIDATE_LIMIT;
   setUiText(elements.stageDraft, stageBusy ? '正在核对背景…' : adoptedLabel ? (bridge?.isHost ? '已加入草稿' : '已复制') : bridge?.isHost === false ? '复制候选稿' : '采用为草稿');
   elements.clearDraft.disabled = !state.input && !state.candidate;
   setUiText(elements.storageStatus, stableScope ? '草稿按绑定的聊天保存' : '草稿按本面板保存，可恢复');
@@ -330,8 +337,12 @@ async function refreshContext({ quiet = true, forceRead = false } = {}) {
       const oldRevision = target.contextRevision;
       bindContext(target, data);
       syncInfo = data.sync;
-      if (data.sync?.requiresReload || data.sync?.code === 'PROCESS_EXIT_UNCONFIRMED') requireReload();
       sourceDefaults = data.contextPacket?.sources || [];
+      if (data.sync?.requiresReload || data.sync?.code === 'PROCESS_EXIT_UNCONFIRMED') {
+        requireReload();
+        persist();
+        return false;
+      }
       if (target.contextRevision !== oldRevision) {
         automatic.cancel();
         if (activeCall) void cancelActive({quiet:true});
@@ -367,7 +378,7 @@ async function enhance({ forceRegenerate = false } = {}) {
   preparing = false; render();
   if (!fresh || state !== targetState || targetState.input !== requestedOriginal || interactionRevision !== beforePrepare || composing) {
     automatic.busy(false);
-    if (!fresh && state === targetState) notice('背景更新未完成，未调用模型。请点击“更新背景”后重试。',true);
+    if (!fresh && state === targetState && !reloadRequired) notice('背景更新未完成，未调用模型。请点击“更新背景”后重试。',true);
     return;
   }
   const token = beginRequest(targetState, crypto.randomUUID());
@@ -391,7 +402,10 @@ async function enhance({ forceRegenerate = false } = {}) {
   } catch (error) {
     if (error?.code === 'PROCESS_EXIT_UNCONFIRMED') requireReload();
     recordInference(targetState, {model:{requested:call.modelConfig.model || configuredModel},requestedEffort:call.modelConfig.effort,usage:null,...error?.inference,status:call.cancelled || error?.inference?.cancelled ? 'cancelled' : 'failed'}, token.original);
-    if (state === targetState && targetState.pending?.id === token.id) { cancelRequest(targetState); notice(error?.message || '增强未完成，请稍后重试。', true); }
+    if (state === targetState && targetState.pending?.id === token.id) {
+      cancelRequest(targetState);
+      if (!reloadRequired) notice(error?.message || '增强未完成，请稍后重试。', true);
+    }
   } finally { if (activeCall === call) { activeCall = null; requestBusy = false; automatic.busy(false); } persistState(targetState); render(); }
 }
 async function cancelActive({ quiet = false } = {}) {
@@ -463,12 +477,14 @@ listen(elements.fixedConstraints,'input',event=>{
   render({review:false}); deferredPersist(); scheduleAutomatic();
 });
 listen(elements.acknowledgeCandidate,'click',async()=>{
-  if (composing || requestBusy || preparing || stageBusy) return;
+  if (reloadRequired || composing || requestBusy || preparing || stageBusy) return;
   const target=state, revision=state.contextRevision;
   stopAutomatic(); const reviewVersion=interactionRevision;
   preparing=true; render();
   try {
-    if (!await refreshContext({forceRead:true}) || target!==state || target.contextRevision!==revision || interactionRevision!==reviewVersion) { notice('核对期间背景或文字有变化，请查看最新背景后再次确认。',true); return; }
+    const fresh = await refreshContext({forceRead:true});
+    if (reloadRequired) return;
+    if (!fresh || target!==state || target.contextRevision!==revision || interactionRevision!==reviewVersion) { notice('核对期间背景或文字有变化，请查看最新背景后再次确认。',true); return; }
     acknowledgeCandidate(state); adoptedLabel=''; persist(); notice('已将此稿标记为核对过当前原文、背景和模型；仍需你手动采用和发送。');
   } finally { preparing=false; render(); }
 });
@@ -521,7 +537,7 @@ listen(elements.reviewDetails, 'toggle', () => { if (elements.reviewDetails.open
 listen(elements.reviewAlert, 'click', () => { elements.reviewDetails.open = true; elements.reviewDetails.querySelector('summary').focus(); renderReview(); });
 listen(elements.stageDraft, 'click', async () => {
   if (!composing) syncOriginalEditor();
-  if (composing || stageBusy || preparing || requestBusy || adoptedLabel) return;
+  if (reloadRequired || composing || stageBusy || preparing || requestBusy || adoptedLabel) return;
   stopAutomatic();
   const target = state;
   try {
@@ -533,7 +549,7 @@ listen(elements.stageDraft, 'click', async () => {
       notice(result?.kind === 'clipboard' ? '已复制候选稿。粘贴到工作对话后，由你决定何时发送。' : '已加入宿主当前活动聊天的草稿，尚未发送。请核对目标聊天和文字，再手动发送。');
       if (displayMode === 'inline') setCollapsed(true);
     }
-  } catch (error) { if (state === target) notice(error?.message || '未能采用草稿，请重试。', true); }
+  } catch (error) { if (state === target && !reloadRequired) notice(error?.message || '未能采用草稿，请重试。', true); }
   finally { stageBusy = false; automatic.busy(false); render(); }
 });
 function dispose() {
@@ -555,6 +571,7 @@ async function connect({manual=false} = {}) {
     setUiText(elements.displayNote, data.mode === 'fullscreen' ? '持续面板 · 采用后保持打开' : '可用“持续打开”切换到应用面板');
   } });
   const status = await bridge.status();
+  if (reloadRequired || lifecycle.disposed) return;
   backendReady = !!status.ready;
   if (!backendReady) throw new Error(status.message || '增强服务暂未就绪。');
   reconnectAttempts = 0;
@@ -574,11 +591,15 @@ async function connect({manual=false} = {}) {
   if (!bridge.isHost) setUiText(elements.stageDraft, '复制候选稿');
   notice(backendReady ? unavailablePreference ? '之前保存的模型配置当前不可选。请展开“外观与模型”确认新配置，再生成候选。' : '写下问题，先生成一份可审阅的增强稿。' : status.message || '请配置增强服务。原文编辑与复原仍可使用。', !backendReady);
   } catch (error) {
+    if (reloadRequired || lifecycle.disposed) return;
+    if (error?.code === 'PROCESS_EXIT_UNCONFIRMED') {
+      requireReload();
+      return;
+    }
     backendReady = false;
     setUiText(elements.connectionText, '未连接'); elements.connectionDot.className = 'status-dot error';
     notice((error?.message || '连接失败。') + ' 原文仍保留，可点“重新连接”。', true);
-    if (error?.code === 'PROCESS_EXIT_UNCONFIRMED') requireReload();
-    if (!reloadRequired && reconnectAttempts < 2) {
+    if (reconnectAttempts < 2) {
       const delay = [5000,15000][reconnectAttempts++];
       reconnectTimer = lifecycle.timeout(() => { reconnectTimer = undefined; if (!backendReady) void connect(); },delay);
     }

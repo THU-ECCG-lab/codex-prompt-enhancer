@@ -101,8 +101,11 @@ const copy = new Map(Object.entries({
   '未能采用草稿，请重试。':'Could not adopt the draft. Please retry.',
   '已请求在应用内持续打开；面板位置由桌面应用安排。':'Requested a persistent in-app panel. The desktop app controls its position.',
   '增强服务暂未就绪。':'The rewrite service is not ready.','连接失败。':'Connection failed.',
-  '后台进程退出状态未确认，已暂停新请求。请先复制或保存草稿，再重新加载插件；更新背景或重新连接不能解除此状态。':'The background process has not been confirmed stopped. New requests are paused. Copy or save drafts, then reload the plugin; refreshing context or reconnecting cannot clear this state.',
-  '无法确认后台进程已退出，已暂停新请求。请先复制或保存草稿，再重新加载插件；重新连接或更新背景不能解除此状态。':'The background process has not been confirmed stopped. New requests are paused. Copy or save drafts, then reload the plugin; reconnecting or refreshing context cannot clear this state.',
+  '后台已暂停':'Background paused',
+  '后台进程退出未确认，已暂停增强。':'Rewriting is paused because the background process has not been confirmed stopped.',
+  '无法确认后台进程已退出。请先复制原文和增强稿，然后完全退出桌面应用。重新启动后，在原聊天中打开增强面板。':'The background process has not been confirmed stopped. Copy the original and rewrite, then fully quit the desktop app. Relaunch it and reopen the panel in the original chat.',
+  '无法确认后台进程已退出。请先复制原文和增强稿，然后重启本地预览服务。':'The background process has not been confirmed stopped. Copy the original and rewrite, then restart the local preview service.',
+  '无法确认后台读取进程已退出，已暂停新读取。':'New context reads are paused because the background reader has not been confirmed stopped.',
   '固定约束超过 1500 字符，请精简后再生成；原文仍保留。':'Standing instructions exceed 1,500 characters. Shorten them before generating; the original is preserved.',
   '补充背景过长，请精简；固定约束不会被自动裁掉。':'Additional context is too long. Shorten it; standing instructions will not be silently truncated.',
   '先写下你想问的问题。':'Write your question first.','原文超过 20000 字符，请精简后再生成；完整原文仍保留，可复制。':'The original exceeds 20,000 characters. Shorten it before generating; the full original is preserved for copying.',
@@ -162,7 +165,7 @@ export function translateUI(text, language='zh-CN', {diagnostic=false}={}) {
 }
 
 // Only these fixed UI nodes retain a raw UI template for a later language switch.
-const dynamicIds=new Set('settingsStorageWarning settingsSummary modelSelectionNote collapsePanel compareToggle panelActivity notice storageWarning reviewSummary usageSummary contextCount contextUpdated originalCount candidateCount fixedCount inputWarning intentSummary contextBudget originalStatus candidateStatus enhance stageDraft storageStatus syncStatus reviewAlert draftTarget diagnosticsText displayNote connectionText modelCatalogNote modelText'.split(' '));
+const dynamicIds=new Set('settingsStorageWarning settingsSummary modelSelectionNote collapsePanel compareToggle panelActivity notice reloadWarning storageWarning reviewSummary usageSummary contextCount contextUpdated originalCount candidateCount fixedCount inputWarning intentSummary contextBudget originalStatus candidateStatus enhance stageDraft storageStatus syncStatus reviewAlert draftTarget diagnosticsText displayNote connectionText modelCatalogNote modelText'.split(' '));
 export function createUiTranslator(initialLanguage='zh-CN') {
   let language=normalizeLanguage(initialLanguage);
   const records=new Map();
@@ -203,7 +206,6 @@ const staticText=[
   ['#modelLatencyNote',"high / xhigh / max 等高强度或较长原文、上下文可能导致增强超时。可降低到 low / medium、精简文本，或换用其他可用模型。"],
   ['label[for="themeSelect"]','外观'],['label[for="modelSelect"]','下次请求模型'],['label[for="effortSelect"]','推理强度'],
   ['#themeSelect option[value="system"]','跟随系统'],['#themeSelect option[value="light"]','浅色'],['#themeSelect option[value="dark"]','深色'],
-  ['#reloadWarning','后台进程退出状态未确认，已暂停新请求。请先复制或保存草稿，再重新加载插件；更新背景或重新连接不能解除此状态。'],
 ];
 const prefixes=[['#fixedDetails > summary','固定约束'],['#contextDetails > summary','上下文'],['#reviewDetails > summary','改动与假设'],['#diagnosticsDetails > summary','草稿与占用'],['#settingsDetails > summary','外观与模型']];
 const attributes=[

@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { resolveCodexForSpawn } from './codex-command.mjs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { watchProcess } from './process-lifecycle.mjs';
+import { APP_SERVER_EOF_GRACE_MS, watchProcess } from './process-lifecycle.mjs';
 import { createWorkQueue } from './work-queue.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -84,8 +84,8 @@ export function readCodexThreadContext({ threadId, signal, binary, timeoutMs = 8
     const finish = (error, value) => {
       if (settled) return;
       settled = true; clearTimeout(timer); signal?.removeEventListener('abort', abort); pending = '';
-      // Retain the reader queue slot until the actual process exit is confirmed.
-      lifecycle.terminate().then(() => {
+      // Keep the reader slot until stdio shutdown or forced cleanup is confirmed.
+      lifecycle.terminate({ stdinGraceMs: APP_SERVER_EOF_GRACE_MS }).then(() => {
         if (signal?.aborted) reject(cancelled());
         else error ? reject(error) : resolve(value);
       }, reject);

@@ -2,6 +2,14 @@
 
 Version numbers apply to the public distribution of Codex Prompt Enhancer. Release assets are versioned; fixes are delivered in a new release.
 
+## 1.0.2 — 2026-12-09
+
+- Allow the local Codex App Server to close normally after context reads and model discovery. This fixes a Windows race that could mark a clean exit as unconfirmed and block later refreshes.
+- Use a short shutdown grace period before checking forced cleanup. If process exit is still unconfirmed, the panel preserves the original and rewrite and shows the full desktop restart steps in both interface languages.
+- Cover consecutive context reads, the case where reopening reuses an unavailable background service, and recovery after service replacement.
+
+Offline Windows and Ubuntu tests, package checks and simulated panel checks validate this fix. The [desktop checklist](docs/desktop-acceptance.md) covers the remaining host-specific verification.
+
 ## 1.0.1 — 2026-12-04
 
 - Fix Windows Codex launcher selection for native executables and the official npm `@openai/codex` entry. Launch without interpreting command-shell shims, and reject invalid explicit overrides.

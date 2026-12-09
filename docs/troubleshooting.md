@@ -2,7 +2,7 @@
 
 [English README](../README.md) · [中文说明](../README.zh-CN.md)
 
-The diagnostic tools described here are included in **v1.0.1**. They were not included in v1.0.0. A report describes the environment where it ran; a terminal check does not establish the state of an already-running desktop plugin.
+The diagnostic tools described here have been available since **v1.0.1**. A report describes the environment where it ran; a terminal check does not establish the state of an already-running desktop plugin.
 
 ## 1. Desktop startup: `Connection for host ID local not found`
 
@@ -24,7 +24,7 @@ A working main chat does not prove that the child CLI has the same network/proxy
 
 ## 3. Run a redacted environment diagnostic
 
-From the extracted v1.0.1 package root:
+From the root of the extracted release package:
 
 ```powershell
 node scripts/diagnose.mjs --json
@@ -64,7 +64,7 @@ After a failure, expand the panel's model/usage details and choose **Copy safe d
 | Retry observed | CLI retried; this does not identify the failed network component |
 | Timeout without classified evidence | Cause remains unknown |
 | Output processing failed after generation | Result/schema processing, distinct from failure to reach a model |
-| `PROCESS_EXIT_UNCONFIRMED` | Preserve text, stop repeated attempts and follow recovery instructions |
+| `PROCESS_EXIT_UNCONFIRMED` | Copy the original and candidate, fully quit and relaunch the desktop app, then reopen the panel in the same Codex chat. Closing just the panel can leave the background service running. |
 
 The last observed stage is not proof that a network hop or model completed. Context refresh and generation are separate operations; failure in one does not establish the cause of failure in the other.
 
@@ -98,8 +98,9 @@ Do not include real questions, full chat history, proxy subscriptions/endpoints,
 
 - `Connection for host ID local not found` 指向 Codex 桌面主进程的宿主连接查询。不能仅凭弹窗认定插件、CLI 或网络是根因，也不能排除间接交互。相关官方仓库 issue 见上文；本文没有确认官方修复，本插件不宣称修复该桌面异常。
 - 保存草稿后正常退出，等待该实例退出再重开，是社区临时建议，并非已确认修复，也可能无效。不要批量杀进程、清缓存或重置配置来掩盖问题。
+- 如果面板提示后台进程退出未确认，先复制原文和增强稿，再完全退出并重开桌面应用，然后回到原 Codex 聊天打开面板。只关面板可能继续沿用原后台服务。
 - 增强使用独立本机 CLI、面板所选模型和隔离配置。主聊天正常不保证子进程使用同一网络、代理、认证环境或模型。
-- 在 v1.0.1 包根目录运行 `node scripts/diagnose.mjs --json`；不安装、不调用模型、不读聊天或面板草稿。登录状态与退出码 0 都不证明模型请求成功。
+- 在解压后的发布包根目录运行 `node scripts/diagnose.mjs --json`；不安装、不调用模型、不读聊天或面板草稿。登录状态与退出码 0 都不证明模型请求成功。
 - **生成限时 90 秒。**`high`、`xhigh`、`max` 等较高／最高推理档可能明显增加耗时和 token。日常增强先选 `low`，需要时用 `medium`；也可精简或拆分长原文、减少无关上下文，或换另一个可用模型后手动生成。长输入可能增加等待，但不能据此断言所有超时都由输入长度或推理档导致。
 - 失败后在模型／用量详情复制脱敏诊断，刷新前保存。终端报告和面板报告分别标注来源；缺少用量时保持“未知”，不按零计算。
 - 公开反馈只需版本、错误、等待时间、所选模型与推理档、脱敏诊断和合成测试结果。不要上传真实问题、完整日志、代理链接、认证文件或密钥。

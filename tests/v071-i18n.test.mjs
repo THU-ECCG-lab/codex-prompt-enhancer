@@ -76,8 +76,8 @@ test('English sync distinguishes snapshots, pause, failure, truncation and manda
   assert.match(syncPresentation({},{live:true,enabled:false,language:'en'}).summary,/paused/);
   assert.match(syncPresentation({status:'error'},{live:true,language:'en'}).summary,/previous context kept/);
   assert.match(syncPresentation({status:'synced',turnCount:5,partial:true},{live:true,language:'en'}).summary,/Latest 5 turns.*shortened/);
-  assert.match(syncPresentation({requiresReload:true},{live:true,refreshing:true,language:'en'}).summary,/reload the plugin/);
-  assert.match(syncPresentation({requiresReload:true}).summary,/重载插件/);
+  assert.match(syncPresentation({requiresReload:true},{live:true,refreshing:true,language:'en'}).summary,/exit unconfirmed/);
+  assert.match(syncPresentation({requiresReload:true}).summary,/退出未确认/);
 });
 test('dynamic resource and intent templates translate without changing embedded numbers or evidence',()=>{
   assert.equal(translateUI('2 项改动 · 3 项假设','en'),'2 changes · 3 assumptions');

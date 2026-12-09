@@ -2,7 +2,7 @@ import { VERSION } from './version.mjs';
 import { spawn } from 'node:child_process';
 import { resolveCodexForSpawn } from './codex-command.mjs';
 import { tmpdir } from 'node:os';
-import { watchProcess } from './process-lifecycle.mjs';
+import { APP_SERVER_EOF_GRACE_MS, watchProcess } from './process-lifecycle.mjs';
 import { createWorkQueue } from './work-queue.mjs';
 const discoveryQueue = createWorkQueue({ concurrency: 1, maxQueued: 4 });
 
@@ -38,7 +38,8 @@ export function discoverCodexModels({ binary, timeoutMs = 8000, terminateTimeout
     const finish = (error, value) => {
       if (settled) return;
       settled = true; clearTimeout(timer); signal?.removeEventListener('abort', abort);
-      lifecycle.terminate({ timeoutMs: terminateTimeoutMs }).then(() => error ? reject(error) : resolve(value), reject);
+      lifecycle.terminate({ timeoutMs: terminateTimeoutMs, stdinGraceMs: APP_SERVER_EOF_GRACE_MS })
+        .then(() => error ? reject(error) : resolve(value), reject);
     };
     const abort = () => finish(new Error('已取消模型列表查询。'));
     const timer = setTimeout(() => finish(new Error('模型列表读取超时。')), timeoutMs);

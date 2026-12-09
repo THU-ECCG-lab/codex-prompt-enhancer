@@ -6,7 +6,7 @@
 
 Codex Prompt Enhancer provides a persistent in-app panel for supported Codex desktop clients. Keep working in the main chat while turning your original question into an editable draft. Review, restore or undo, then adopt it when ready. **You still send the message yourself.**
 
-**Current stable release: [v1.0.1](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.1).** main and the Release use the same program version. This release improves Windows npm launching, environment checks, failure diagnostics and model labels. Automated and synthetic-host checks do not establish complete real-model/desktop acceptance; that verification remains incomplete. This independent project is not an official OpenAI or Tencent plugin.
+**Current stable release [v1.0.2](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.2).** This patch fixes a Windows cleanup race that could block context refresh and generation after a clean background process exit. Use the panel in a local Codex desktop chat. ChatGPT Chat mode is outside the supported environment. See the [validation scope](docs/compatibility.md#validation-results) for what has been tested. Codex Prompt Enhancer is an independent project.
 
 <img src="docs/images/panel-en.png" width="420" alt="English prompt enhancer panel showing a synthetic example and manual draft controls">
 
