@@ -2,6 +2,12 @@
 
 Version numbers apply to the public distribution of Codex Prompt Enhancer. Release assets are versioned; fixes are delivered in a new release.
 
+## 1.0.3 — 2026-12-10
+
+- Track App Server process exit separately from stdio closure. On Windows the process can exit normally before its pipes close, which could still pause the panel after the v1.0.2 fix.
+- Wait for the pipes before reusing the reader. If closure takes longer than the wait, keep the previous context and let refresh recover as soon as the connection closes. Process-tree termination failures still show recovery instructions.
+- Cover delayed close, queue recovery and model discovery with regression tests.
+
 ## 1.0.2 — 2026-12-09
 
 - Allow the local Codex App Server to close normally after context reads and model discovery. This fixes a Windows race that could mark a clean exit as unconfirmed and block later refreshes.

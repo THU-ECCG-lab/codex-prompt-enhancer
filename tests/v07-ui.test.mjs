@@ -113,6 +113,16 @@ test('v07 intent hints cover numbers, units, negation, discussion-to-action and 
   assert.deepEqual(intentHints('保持 1.20 mg，不执行。','保持 1.20 mg，不执行。'),[]);
   assert.deepEqual(intentHints('温度 800 ℃。','请说明温度 800 ℃。'),[]);
 });
+test('delayed stdio close offers a retry in both interface languages', () => {
+  const state = { status: 'error', code: 'PROCESS_CLOSE_PENDING', requiresReload: false };
+  const zh = syncPresentation(state, { live: true, language: 'zh-CN' });
+  const en = syncPresentation(state, { live: true, language: 'en' });
+  assert.equal(zh.label, '连接关闭中');
+  assert.match(zh.summary, /稍后更新背景/);
+  assert.equal(en.label, 'Connection closing');
+  assert.match(en.summary, /Try Refresh context again/);
+});
+
 test('v07 unconfirmed process cleanup is visibly a reload requirement, not an ordinary retry',()=>{
   for(const sync of [{status:'error',code:'PROCESS_EXIT_UNCONFIRMED'},{status:'error',requiresReload:true}]) {
     const view=syncPresentation(sync,{live:true,enabled:true,refreshing:true});

@@ -1,10 +1,10 @@
 # Upgrading / 升级指南
 
-[简体中文](#简体中文) · [English](#english) · [安装](installation.md) · [v1.0.2 Release](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.2)
+[简体中文](#简体中文) · [English](#english) · [安装](installation.md) · [v1.0.3 Release](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.0.3)
 
 ## 简体中文
 
-当前正式版为 **v1.0.2**。升级通常**不需要先卸载插件**。先下载并校验目标正式包，确认 Release／标签实际存在，保留旧包，并记录当前来源与版本：
+当前正式版为 **v1.0.3**。升级通常**不需要先卸载插件**。先下载并校验目标正式包，确认 Release／标签实际存在，保留旧包，并记录当前来源与版本：
 
 ```powershell
 codex --version
@@ -21,9 +21,9 @@ codex plugin list --json
 确认新包、环境、备份和原 ref 记录就绪后，按下面步骤逐个执行，任何一步失败就停止：
 
 1. 仅移除本项目的来源登记：`codex plugin marketplace remove codex-prompt-enhancer`。
-2. 成功后登记正式标签：`codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.2`。
+2. 成功后登记正式标签：`codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.3`。
 3. 成功后安装同一标识：`codex plugin add research-prompt-preview@codex-prompt-enhancer`。
-4. 用 `codex plugin list --json` 核对来源、版本 `1.0.2` 和启用状态。
+4. 用 `codex plugin list --json` 核对来源、版本 `1.0.3` 和启用状态。
 
 `marketplace remove` 移除来源登记与 marketplace 快照，**不同于 `plugin remove` 卸载插件**；官方实现保留已安装插件缓存，但这不保证桌面草稿迁移。[移除来源实现](https://github.com/openai/codex/blob/main/codex-rs/core-plugins/src/marketplace_remove.rs) · [缓存保留测试](https://github.com/openai/codex/blob/main/codex-rs/cli/tests/plugin_cli.rs)
 
@@ -47,7 +47,7 @@ codex plugin list --json
 
 ## English
 
-The current stable version is **v1.0.2**. You normally **do not need to uninstall the plugin first**. Download and verify the target package, confirm that the Release/tag exists, retain the old package, and record current sources and versions:
+The current stable version is **v1.0.3**. You normally **do not need to uninstall the plugin first**. Download and verify the target package, confirm that the Release/tag exists, retain the old package, and record current sources and versions:
 
 ```powershell
 codex --version
@@ -64,9 +64,9 @@ Preserve originals, rewrites, standing instructions, unsent drafts and settings.
 After verifying the package/environment, preserving your work and recording the previous ref, perform these steps individually. Stop on any failure:
 
 1. Remove only this source registration: `codex plugin marketplace remove codex-prompt-enhancer`.
-2. After success, register the stable tag: `codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.2`.
+2. After success, register the stable tag: `codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.0.3`.
 3. After success, install the same identifier: `codex plugin add research-prompt-preview@codex-prompt-enhancer`.
-4. Use `codex plugin list --json` to verify source, version `1.0.2` and enabled state.
+4. Use `codex plugin list --json` to verify source, version `1.0.3` and enabled state.
 
 `marketplace remove` removes the registration and marketplace snapshot, **unlike `plugin remove`, which uninstalls the plugin**. Official implementation preserves installed plugin caches, but this does not guarantee desktop draft migration. [Implementation](https://github.com/openai/codex/blob/main/codex-rs/core-plugins/src/marketplace_remove.rs) · [Cache test](https://github.com/openai/codex/blob/main/codex-rs/cli/tests/plugin_cli.rs)
 

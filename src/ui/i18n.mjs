@@ -56,6 +56,7 @@ const copy = new Map(Object.entries({
   '文字超过请求范围，暂不扫描意图变化；请保留完整原文并精简后核对。':'Text exceeds the request limit, so intent checks are paused. Keep the complete original and review a shorter version.',
   '已更新本聊天背景；原文和手工补充已保留，旧候选需重新核对。':'Chat context updated. The original and your notes are preserved; review the earlier draft again.',
   '已更新本聊天背景；原文和手工补充已保留。':'Chat context updated. The original and your notes are preserved.',
+  '后台进程已退出，连接还在关闭，请稍后更新背景。':'The background process has exited. Its connection is closing. Try Refresh context shortly.',
   '背景已检查；没有新增模型调用。':'Context checked. No model call was added.','暂未同步，保留原背景。可点击“更新背景”重试。':'Not synced. Previous context is preserved; use Refresh context to retry.',
   '已恢复面板背景；后续聊天是否已同步请看同步状态。':'Panel context restored. Check sync status to see whether later dialogue is included.',
   '已载入打开面板时的背景。':'Loaded the context captured when this panel opened.',

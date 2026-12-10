@@ -27676,7 +27676,7 @@ var require_dist = __commonJS({
 });
 
 // src/version.mjs
-var VERSION = "1.0.2";
+var VERSION = "1.0.3";
 
 // node_modules/zod/v3/helpers/util.js
 var util;
@@ -37851,12 +37851,15 @@ function createContextStore({
       } catch (error62) {
         if (job.controller.signal.aborted || error62.code === "CONTEXT_REFRESH_CANCELLED") throw cancelled3();
         const requiresReload = error62.code === "PROCESS_EXIT_UNCONFIRMED";
+        let message = "\u672A\u80FD\u66F4\u65B0\u7ED1\u5B9A\u804A\u5929\uFF0C\u5DF2\u4FDD\u7559\u539F\u80CC\u666F\u3002";
+        if (requiresReload) message = "\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8BFB\u53D6\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u5DF2\u6682\u505C\u65B0\u8BFB\u53D6\u3002";
+        if (error62.code === "PROCESS_CLOSE_PENDING") message = "\u540E\u53F0\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u8FDE\u63A5\u8FD8\u5728\u5173\u95ED\uFF0C\u8BF7\u7A0D\u540E\u66F4\u65B0\u80CC\u666F\u3002";
         const next = { ...entry, sync: {
           mode: "live",
           status: "error",
           checkedAt,
           requiresReload,
-          message: requiresReload ? "\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8BFB\u53D6\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u5DF2\u6682\u505C\u65B0\u8BFB\u53D6\u3002" : "\u672A\u80FD\u66F4\u65B0\u7ED1\u5B9A\u804A\u5929\uFF0C\u5DF2\u4FDD\u7559\u539F\u80CC\u666F\u3002",
+          message,
           code: error62.code || "CONTEXT_READ_FAILED"
         } };
         save(next);
@@ -38041,36 +38044,52 @@ import { tmpdir } from "node:os";
 import { spawn as spawn2 } from "node:child_process";
 var APP_SERVER_EOF_GRACE_MS = 1e3;
 var watched = /* @__PURE__ */ new WeakMap();
-async function closeStdinAndWait(child, closed, graceMs) {
+var exitUnconfirmed = () => Object.assign(
+  new Error("\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8FDB\u7A0B\u6811\u5DF2\u9000\u51FA\uFF0C\u5DF2\u6682\u505C\u65B0\u8BF7\u6C42\u3002"),
+  { code: "PROCESS_EXIT_UNCONFIRMED" }
+);
+async function waitWithin(promise2, timeoutMs) {
   let timer;
   const deadline = new Promise((resolve3) => {
-    timer = setTimeout(resolve3, graceMs);
+    timer = setTimeout(resolve3, timeoutMs);
   });
   try {
-    if (!child.stdin.destroyed && !child.stdin.writableEnded) child.stdin.end();
-    return await Promise.race([closed, deadline]);
-  } catch {
-    return void 0;
+    return await Promise.race([promise2, deadline]);
   } finally {
     clearTimeout(timer);
   }
 }
 function watchProcess(child) {
   if (watched.has(child)) return watched.get(child);
-  let ended = false, stopping = null, resolveClosed;
+  let ended = false, stopping = null, exit = null, resolveClosed, resolveExited;
   const closed = new Promise((resolve3) => {
     resolveClosed = resolve3;
   });
+  const exited = new Promise((resolve3) => {
+    resolveExited = resolve3;
+  });
+  const recordExit = (code, signal) => {
+    if (exit) return;
+    exit = { code, signal };
+    resolveExited(exit);
+  };
+  const exitStatus = () => {
+    if (!exit && (child.exitCode != null || child.signalCode != null)) recordExit(child.exitCode, child.signalCode);
+    return exit;
+  };
   const finish = (code, signal) => {
     if (ended) return;
     ended = true;
+    recordExit(code, signal);
     child.removeListener?.("close", finish);
+    child.removeListener?.("exit", recordExit);
     child.removeListener?.("error", failed);
     resolveClosed({ code, signal });
   };
   const failed = () => {
     if (!child.pid) finish(null, null);
   };
+  child.once("exit", recordExit);
   child.once("close", finish);
   child.on("error", failed);
   if (!child.pid && typeof child.kill !== "function") finish(null, null);
@@ -38080,15 +38099,28 @@ function watchProcess(child) {
     terminate({ timeoutMs = 3e3, stdinGraceMs = 0, spawnProcess = spawn2, platform = process.platform } = {}) {
       if (stopping) return stopping;
       if (ended) return closed;
-      const forceStop = () => {
+      const waitForPipes = async (status) => {
+        const result = await waitWithin(closed, timeoutMs);
+        if (result) return result;
+        if (stdinGraceMs > 0 && status.code === 0 && !status.signal) {
+          throw Object.assign(
+            new Error("\u540E\u53F0\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u8FDE\u63A5\u8FD8\u5728\u5173\u95ED\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002"),
+            { code: "PROCESS_CLOSE_PENDING", whenClosed: closed }
+          );
+        }
+        throw exitUnconfirmed();
+      };
+      const finishOrStop = () => {
         if (ended) return closed;
+        const status = exitStatus();
+        if (status) return waitForPipes(status);
         return new Promise((resolve3, reject) => {
           let killer = null, treeConfirmed = platform !== "win32" || !child.pid, closedValue, finished = false;
           const fail2 = () => {
             if (finished) return;
             finished = true;
             clearTimeout(timer);
-            reject(Object.assign(new Error("\u65E0\u6CD5\u786E\u8BA4\u540E\u53F0\u8FDB\u7A0B\u6811\u5DF2\u9000\u51FA\uFF0C\u5DF2\u6682\u505C\u65B0\u8BF7\u6C42\u3002"), { code: "PROCESS_EXIT_UNCONFIRMED" }));
+            reject(exitUnconfirmed());
           };
           const complete = () => {
             if (!finished && treeConfirmed && closedValue) {
@@ -38109,6 +38141,7 @@ function watchProcess(child) {
             complete();
           });
           const fallback = () => {
+            if (exitStatus()) return;
             try {
               child.kill(platform === "win32" ? void 0 : "SIGKILL");
             } catch {
@@ -38137,7 +38170,18 @@ function watchProcess(child) {
           }
         });
       };
-      stopping = stdinGraceMs > 0 && child.stdin ? closeStdinAndWait(child, closed, stdinGraceMs).then((exit) => exit ?? forceStop()) : forceStop();
+      const gracefulStop = async () => {
+        if (!exitStatus()) {
+          try {
+            if (!child.stdin.destroyed && !child.stdin.writableEnded) child.stdin.end();
+          } catch {
+            return finishOrStop();
+          }
+          await waitWithin(exited, stdinGraceMs);
+        }
+        return finishOrStop();
+      };
+      stopping = stdinGraceMs > 0 && child.stdin ? gracefulStop() : finishOrStop();
       return stopping;
     }
   };
@@ -38150,6 +38194,8 @@ var cancelled = () => Object.assign(new Error("\u5DF2\u53D6\u6D88\u6392\u961F\uF
 function createWorkQueue({ concurrency = 1, maxQueued = 4 } = {}) {
   let active = 0, blocked = null;
   const waiting = [];
+  const pendingCloses = /* @__PURE__ */ new Set();
+  const blockingError = () => blocked ?? pendingCloses.values().next().value;
   const rejectWaiting = (error62) => {
     for (const job of waiting.splice(0)) {
       job.signal?.removeEventListener("abort", job.abort);
@@ -38157,7 +38203,7 @@ function createWorkQueue({ concurrency = 1, maxQueued = 4 } = {}) {
     }
   };
   const drain = () => {
-    while (!blocked && active < concurrency && waiting.length) {
+    while (!blockingError() && active < concurrency && waiting.length) {
       const job = waiting.shift();
       job.signal?.removeEventListener("abort", job.abort);
       if (job.signal?.aborted) {
@@ -38180,6 +38226,10 @@ function createWorkQueue({ concurrency = 1, maxQueued = 4 } = {}) {
         if (error62.code === "PROCESS_EXIT_UNCONFIRMED") {
           blocked = error62;
           rejectWaiting(error62);
+        } else if (error62.code === "PROCESS_CLOSE_PENDING" && error62.whenClosed) {
+          pendingCloses.add(error62);
+          rejectWaiting(error62);
+          void error62.whenClosed.then(() => pendingCloses.delete(error62));
         }
         job.reject(error62);
         drain();
@@ -38188,7 +38238,8 @@ function createWorkQueue({ concurrency = 1, maxQueued = 4 } = {}) {
   };
   return {
     run(work, { signal } = {}) {
-      if (blocked) return Promise.reject(blocked);
+      const unavailable = blockingError();
+      if (unavailable) return Promise.reject(unavailable);
       if (signal?.aborted) return Promise.reject(cancelled());
       if (active >= concurrency && waiting.length >= maxQueued) return Promise.reject(Object.assign(new Error("\u540E\u53F0\u961F\u5217\u5DF2\u6EE1\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\uFF1B\u539F\u6587\u5DF2\u4FDD\u7559\u3002"), { code: "QUEUE_FULL" }));
       return new Promise((resolve3, reject) => {
@@ -38206,7 +38257,7 @@ function createWorkQueue({ concurrency = 1, maxQueued = 4 } = {}) {
         drain();
       });
     },
-    stats: () => ({ active, queued: waiting.length, blocked: Boolean(blocked) })
+    stats: () => ({ active, queued: waiting.length, blocked: Boolean(blockingError()) })
   };
 }
 
@@ -38341,11 +38392,13 @@ function createModelCatalog({
           blockedError = error62;
           throw error62;
         }
+        if (error62.code === "PROCESS_CLOSE_PENDING") return false;
         options = clone2(fallback);
         fetchedAt = null;
         note = "\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u6A21\u578B\u76EE\u5F55\uFF0C\u4EC5\u4FDD\u7559\u5F53\u524D\u914D\u7F6E\u6A21\u578B\uFF1B\u672A\u9A8C\u8BC1\u5176\u4ED6\u6A21\u578B\u6743\u9650\u3002";
+      }).then((cacheResult) => {
+        if (cacheResult !== false) refreshAfter = now() + ttlMs;
       }).finally(() => {
-        refreshAfter = now() + ttlMs;
         inflight = null;
       });
       await inflight;
@@ -38594,7 +38647,7 @@ function createThreadContextReader({
         activeEntry.retryAfter = now() + interval;
         activeEntry.touchedAt = now();
         completed++;
-        if (activeEntry.controller.signal.aborted && entries.get(chatId) === activeEntry) entries.delete(chatId);
+        if ((activeEntry.controller.signal.aborted || activeEntry.errorCode === "PROCESS_CLOSE_PENDING") && entries.get(chatId) === activeEntry) entries.delete(chatId);
         trim();
       });
     }
@@ -38872,7 +38925,7 @@ async function codexGenerate(prompt, {
     mode: lean ? "lean" : "baseline",
     diagnostic: { ...diagnostic }
   });
-  let lifecycle, exitUnconfirmed = false;
+  let lifecycle, exitUnconfirmed2 = false;
   try {
     await Promise.all([writeFile(schemaFile, JSON.stringify(RESPONSE_SCHEMA)), writeFile(instructionsFile, ENHANCER_INSTRUCTIONS)]);
     const args = codexArgs({ model, effort, schemaFile, outputFile, instructionsFile, lean });
@@ -38989,7 +39042,7 @@ ${prompt}`);
     }
     return { draft: validateOutput(parsed), inference: inference() };
   } catch (error62) {
-    exitUnconfirmed = error62.code === "PROCESS_EXIT_UNCONFIRMED";
+    exitUnconfirmed2 = error62.code === "PROCESS_EXIT_UNCONFIRMED";
     diagnostic.code = typeof error62.code === "string" ? error62.code : null;
     error62.inference = inference();
     throw error62;
@@ -39003,7 +39056,7 @@ ${prompt}`);
     const real = resolve(temp), base = resolve(tmpdir3()) + sep2;
     const cleanup = () => real.startsWith(base) && basename2(real).startsWith("research-prompt-preview-") ? rm(real, { recursive: true, force: true }).catch(() => {
     }) : Promise.resolve();
-    if (!exitUnconfirmed) {
+    if (!exitUnconfirmed2) {
       if (!lifecycle || lifecycle.isClosed()) await cleanup();
       else lifecycle.closed.then(cleanup).catch(() => {
       });
