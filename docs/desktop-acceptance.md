@@ -2,9 +2,9 @@
 
 [English README](../README.md) · [中文说明](../README.zh-CN.md) · [Compatibility](compatibility.md)
 
-This is a reusable verification procedure, not a completed test report. v1.0.2 is released; comprehensive real-desktop installation, upgrade and draft-restoration verification remains incomplete. Record PASS / FAIL / NOT TESTED for the specific host and package tested. Real generation steps can use model tokens.
+This is a reusable verification procedure, not a completed test report. v1.0.3 is released; comprehensive real-desktop installation, upgrade and draft-restoration verification remains incomplete. Record PASS / FAIL / NOT TESTED for the specific host and package tested. Real generation steps can use model tokens.
 
-本文为通用验证清单，不代表各项已经通过。v1.0.2 已正式发布；真实桌面安装、升级和草稿恢复尚未全面验证。请按实际环境记录“通过／失败／未测”，真实生成步骤可能消耗模型 token。
+本文为通用验证清单，不代表各项已经通过。v1.0.3 已正式发布；真实桌面安装、升级和草稿恢复尚未全面验证。请按实际环境记录“通过／失败／未测”，真实生成步骤可能消耗模型 token。
 
 Use synthetic content in a disposable test project. Preserve existing work and use a separate test environment when practical. A new chat, CLI profile or terminal-only CODEX_HOME does not by itself isolate desktop storage. Do not clear production data to complete a test. If a check cannot be exercised safely, mark it NOT TESTED.
 

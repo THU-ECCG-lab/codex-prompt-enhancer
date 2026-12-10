@@ -4,7 +4,7 @@
 
 ## Supported environment
 
-**v1.0.2 is the current release.** Windows with a compatible Codex desktop host is the initial support target. Automated validation is complete for the checks described below; real-desktop installation, upgrades and draft restoration have not been comprehensively verified across supported environments.
+**v1.0.3 is the current release.** Windows with a compatible Codex desktop host is the initial support target. Automated validation is complete for the checks described below; real-desktop installation, upgrades and draft restoration have not been comprehensively verified across supported environments.
 
 Required components:
 
@@ -108,7 +108,7 @@ Different marketplaces are different installation sources even when they contain
 
 Open panels do not hot-reload after installation. Save work, normally exit and reopen the desktop host, then open the updated panel in the intended chat.
 
-For ordinary connection failures, use reconnect or context refresh. If the panel reports an unconfirmed process exit, copy the original and rewrite, quit the desktop app completely, then relaunch and open the panel in the same Codex chat.
+For ordinary connection failures, use reconnect or context refresh. If the context status shows “Connection closing”, wait briefly and use “Refresh context”. If the panel reports an unconfirmed process exit, copy the original and rewrite, quit the desktop app completely, then relaunch and open the panel in the same Codex chat.
 
 ## Public compatibility contract
 
@@ -118,7 +118,7 @@ Internal source layout and fixtures are not a stable programming API. Host inter
 
 ## 中文要点
 
-- 当前正式版为 **v1.0.2**，首要支持目标为兼容的 Windows Codex 桌面端本地会话。ChatGPT 的 Chat 模式不在支持范围内。自动化、包完整性与模拟宿主检查已完成；真实桌面安装、升级和草稿恢复尚未全面验证。
+- 当前正式版为 **v1.0.3**，首要支持目标为兼容的 Windows Codex 桌面端本地会话。ChatGPT 的 Chat 模式不在支持范围内。自动化、包完整性与模拟宿主检查已完成；真实桌面安装、升级和草稿恢复尚未全面验证。
 - 需要 Node.js 22+、兼容的本机 Codex CLI 和宿主接口。安装可先完成，增强前需要可用认证与模型权限；预检通过不代表网络或模型调用成功。
 - 在解压包根目录运行 `node scripts/install.mjs --check`，已有安装按[升级指南](upgrading.md#简体中文)处理。不同来源可能改变存储范围，先备份，不同时启用重复副本。
 - 保留主聊天与持续侧栏方式，自动更新已绑定聊天的近期背景；只增强、不执行原问题，保留原文和撤销，采用后仍由用户手动发送。

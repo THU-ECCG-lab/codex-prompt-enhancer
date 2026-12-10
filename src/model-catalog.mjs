@@ -106,10 +106,14 @@ export function createModelCatalog({ configuredModel, configuredEffort = 'low', 
         note = '来自当前登录的模型目录；列出不等于已逐一调用验证。高推理强度通常更慢；本插件不启用自动任务分派。';
       }).catch(error => {
         if (error.code === 'PROCESS_EXIT_UNCONFIRMED') { blockedError = error; throw error; }
+        // Delayed stdio is temporary. Keep the current snapshot and allow the next request to retry.
+        if (error.code === 'PROCESS_CLOSE_PENDING') return false;
         // Do not keep stale alternate choices after a failed refresh/account change.
         options = clone(fallback); fetchedAt = null;
         note = '暂时无法读取模型目录，仅保留当前配置模型；未验证其他模型权限。';
-      }).finally(() => { refreshAfter = now() + ttlMs; inflight = null; });
+      }).then(cacheResult => {
+        if (cacheResult !== false) refreshAfter = now() + ttlMs;
+      }).finally(() => { inflight = null; });
       await inflight; return snapshot();
     },
     resolve({ model, effort } = {}) {

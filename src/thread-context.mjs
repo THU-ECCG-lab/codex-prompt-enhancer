@@ -180,8 +180,9 @@ export function createThreadContextReader({ read = readCodexThreadContext, now =
         throw Object.assign(new Error(activeEntry.error),{code:error.code});
       }).finally(() => {
         activeEntry.pending=null; activeEntry.retryAfter=now()+interval; activeEntry.touchedAt=now(); completed++;
-        // Cancellation is not a provider failure and should not poison the next read.
-        if (activeEntry.controller.signal.aborted && entries.get(chatId) === activeEntry) entries.delete(chatId);
+        // The queue will release delayed stdio as soon as it closes. Do not cache this transient error.
+        if ((activeEntry.controller.signal.aborted || activeEntry.errorCode === 'PROCESS_CLOSE_PENDING') &&
+          entries.get(chatId) === activeEntry) entries.delete(chatId);
         trim();
       });
     }

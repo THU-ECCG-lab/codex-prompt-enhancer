@@ -20892,7 +20892,7 @@ var init_v4 = __esm({
 });
 
 // src/version.mjs
-var VERSION = "1.0.2";
+var VERSION = "1.0.3";
 
 // node_modules/zod/v4/mini/parse.js
 init_core2();
@@ -24276,6 +24276,7 @@ var copy = new Map(Object.entries({
   "\u6587\u5B57\u8D85\u8FC7\u8BF7\u6C42\u8303\u56F4\uFF0C\u6682\u4E0D\u626B\u63CF\u610F\u56FE\u53D8\u5316\uFF1B\u8BF7\u4FDD\u7559\u5B8C\u6574\u539F\u6587\u5E76\u7CBE\u7B80\u540E\u6838\u5BF9\u3002": "Text exceeds the request limit, so intent checks are paused. Keep the complete original and review a shorter version.",
   "\u5DF2\u66F4\u65B0\u672C\u804A\u5929\u80CC\u666F\uFF1B\u539F\u6587\u548C\u624B\u5DE5\u8865\u5145\u5DF2\u4FDD\u7559\uFF0C\u65E7\u5019\u9009\u9700\u91CD\u65B0\u6838\u5BF9\u3002": "Chat context updated. The original and your notes are preserved; review the earlier draft again.",
   "\u5DF2\u66F4\u65B0\u672C\u804A\u5929\u80CC\u666F\uFF1B\u539F\u6587\u548C\u624B\u5DE5\u8865\u5145\u5DF2\u4FDD\u7559\u3002": "Chat context updated. The original and your notes are preserved.",
+  "\u540E\u53F0\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u8FDE\u63A5\u8FD8\u5728\u5173\u95ED\uFF0C\u8BF7\u7A0D\u540E\u66F4\u65B0\u80CC\u666F\u3002": "The background process has exited. Its connection is closing. Try Refresh context shortly.",
   "\u80CC\u666F\u5DF2\u68C0\u67E5\uFF1B\u6CA1\u6709\u65B0\u589E\u6A21\u578B\u8C03\u7528\u3002": "Context checked. No model call was added.",
   "\u6682\u672A\u540C\u6B65\uFF0C\u4FDD\u7559\u539F\u80CC\u666F\u3002\u53EF\u70B9\u51FB\u201C\u66F4\u65B0\u80CC\u666F\u201D\u91CD\u8BD5\u3002": "Not synced. Previous context is preserved; use Refresh context to retry.",
   "\u5DF2\u6062\u590D\u9762\u677F\u80CC\u666F\uFF1B\u540E\u7EED\u804A\u5929\u662F\u5426\u5DF2\u540C\u6B65\u8BF7\u770B\u540C\u6B65\u72B6\u6001\u3002": "Panel context restored. Check sync status to see whether later dialogue is included.",
@@ -25116,6 +25117,7 @@ function syncPresentation(sync, { live = false, enabled = true, refreshing: refr
   if (language === "en") {
     if (sync?.requiresReload || sync?.code === "PROCESS_EXIT_UNCONFIRMED") return { summary: "Background process exit unconfirmed. See the recovery instructions.", label: "Background paused" };
     if (refreshing2) return { summary: "Checking recent dialogue\u2026", label: "Updating" };
+    if (sync?.code === "PROCESS_CLOSE_PENDING") return { summary: "Background process exited. Try Refresh context again shortly.", label: "Connection closing" };
     if (sync?.status === "error") return { summary: "Update failed \xB7 previous context kept; retry is available", label: "Not synced" };
     if (!live || sync?.mode === "snapshot") return { summary: "Using a context snapshot \xB7 you can add notes", label: "Snapshot" };
     if (!enabled) return { summary: "Auto-update paused \xB7 still checked before generation and adoption", label: "Auto-update paused" };
@@ -25127,6 +25129,7 @@ function syncPresentation(sync, { live = false, enabled = true, refreshing: refr
   }
   if (sync?.requiresReload || sync?.code === "PROCESS_EXIT_UNCONFIRMED") return { summary: "\u540E\u53F0\u8FDB\u7A0B\u9000\u51FA\u672A\u786E\u8BA4\uFF0C\u8BF7\u6309\u9762\u677F\u63D0\u793A\u6062\u590D\u3002", label: "\u540E\u53F0\u5DF2\u6682\u505C" };
   if (refreshing2) return { summary: "\u6B63\u5728\u68C0\u67E5\u6700\u65B0\u5BF9\u8BDD\u2026", label: "\u6B63\u5728\u66F4\u65B0" };
+  if (sync?.code === "PROCESS_CLOSE_PENDING") return { summary: "\u540E\u53F0\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF0C\u8BF7\u7A0D\u540E\u66F4\u65B0\u80CC\u666F\u3002", label: "\u8FDE\u63A5\u5173\u95ED\u4E2D" };
   if (sync?.status === "error") return { summary: "\u66F4\u65B0\u6682\u672A\u6210\u529F \xB7 \u4FDD\u7559\u539F\u80CC\u666F\uFF0C\u53EF\u91CD\u8BD5", label: "\u6682\u672A\u540C\u6B65" };
   if (!live || sync?.mode === "snapshot") return { summary: "\u4F7F\u7528\u80CC\u666F\u5FEB\u7167 \xB7 \u53EF\u624B\u5DE5\u8865\u5145", label: "\u80CC\u666F\u5FEB\u7167" };
   if (!enabled) return { summary: "\u81EA\u52A8\u66F4\u65B0\u5DF2\u6682\u505C \xB7 \u751F\u6210\u548C\u91C7\u7528\u524D\u4ECD\u4F1A\u68C0\u67E5", label: "\u81EA\u52A8\u66F4\u65B0\u6682\u505C" };

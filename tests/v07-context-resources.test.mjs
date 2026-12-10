@@ -185,6 +185,33 @@ test('v07 unconfirmed context process exit blocks reader reuse instead of spawni
   await assert.rejects(reader({threadId:id(2)}),e=>e.code==='PROCESS_EXIT_UNCONFIRMED');
   assert.equal(calls,1);assert.equal(reader.stats().blocked,true);
 });
+test('a context refresh preserves the snapshot and can retry as soon as delayed stdio closes', async () => {
+  let closePipes, calls = 0;
+  const whenClosed = new Promise(resolve => { closePipes = resolve; });
+  const reader = createThreadContextReader({
+    now: () => 1000,
+    read: async () => {
+      if (++calls === 1) throw Object.assign(new Error('connection closing'), { code: 'PROCESS_CLOSE_PENDING', whenClosed });
+      return result(1);
+    }
+  });
+  const store = createContextStore({ readThreadContext: reader });
+  const opened = store.open({ contextPacket: packet(1) });
+  const request = { ...opened, forceRead: true };
+  const pending = await store.refresh(request);
+  assert.equal(pending.sync.code, 'PROCESS_CLOSE_PENDING');
+  assert.equal(pending.sync.requiresReload, false);
+  assert.equal(pending.conversationContext, opened.conversationContext);
+  assert.equal((await store.refresh(request)).sync.code, 'PROCESS_CLOSE_PENDING');
+  assert.equal(calls, 1);
+  closePipes();
+  await whenClosed;
+  const refreshed = await store.refresh(request);
+  assert.equal(refreshed.sync.status, 'synced');
+  assert.match(refreshed.conversationContext, /New completed reply/);
+  assert.equal(calls, 2);
+});
+
 test('v07 fixed rules and exact retained recent background preserve provenance without accepting substituted history',()=>{
   const store=createContextStore();
   const original='Earlier background. '+'Latest reply.'.repeat(40);

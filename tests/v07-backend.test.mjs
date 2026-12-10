@@ -9,7 +9,7 @@ import { createResultCache } from '../src/request-cache.mjs';
 import { createWorkQueue } from '../src/work-queue.mjs';
 import { watchProcess, terminateProcessTree } from '../src/process-lifecycle.mjs';
 import { createEnhancer, validateOutput, createBoundedLines, readBoundedOutput, OUTPUT_JSON_BYTES, STDOUT_LINE_BYTES, codexGenerate } from '../src/enhancer.mjs';
-import { discoverCodexModels } from '../src/model-catalog.mjs';
+import { createModelCatalog, discoverCodexModels } from '../src/model-catalog.mjs';
 const draft = { enhanced: '仅讨论，不执行。', assumptions: [], changes: [] };
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -110,6 +110,61 @@ test('process termination waits for close rather than taskkill success and fails
   const stuck=new EventEmitter();stuck.kill=()=>true;stuck.stdin={end(){}};
   await assert.rejects(terminateProcessTree(stuck,{timeoutMs:10,platform:'linux'}),error=>error.code==='PROCESS_EXIT_UNCONFIRMED');
   stuck.emit('close',null,'SIGKILL');
+});
+
+test('a clean Windows exit is observed separately from late stdio close', async () => {
+  const child = new EventEmitter();
+  child.pid = 42;
+  child.kill = () => { assert.fail('A cleanly exited PID must not be killed'); };
+  child.stdin = { end() { child.emit('exit', 0, null); } };
+  let forceCalls = 0;
+  const lifecycle = watchProcess(child);
+  const stopping = lifecycle.terminate({ platform: 'win32', stdinGraceMs: 5, timeoutMs: 1000,
+    spawnProcess: () => { forceCalls++; return new EventEmitter(); } });
+  await sleep(20);
+  assert.equal(lifecycle.isClosed(), false);
+  assert.equal(forceCalls, 0);
+  child.emit('close', 0, null);
+  assert.deepEqual(await stopping, { code: 0, signal: null });
+});
+
+test('a clean exit with lingering pipes pauses the queue only until close', async () => {
+  const child = new EventEmitter();
+  child.pid = 42;
+  child.stdin = { end() { child.emit('exit', 0, null); } };
+  const queue = createWorkQueue();
+  let started = 0;
+  const next = () => ++started;
+  const isPending = error => error.code === 'PROCESS_CLOSE_PENDING';
+  const first = queue.run(() => watchProcess(child).terminate({
+    platform: 'win32', stdinGraceMs: 5, timeoutMs: 20,
+    spawnProcess: () => { assert.fail('A cleanly exited PID must not be killed'); }
+  }));
+  const waiting = queue.run(next);
+  await Promise.all([assert.rejects(first, isPending), assert.rejects(waiting, isPending)]);
+  assert.equal(queue.stats().blocked, true);
+  await assert.rejects(queue.run(next), isPending);
+  assert.equal(started, 0);
+  child.emit('close', 0, null);
+  await turn();
+  assert.equal(queue.stats().blocked, false);
+  assert.equal(await queue.run(next), 1);
+});
+
+test('model discovery keeps the current model during delayed close and retries without waiting for the cache TTL', async () => {
+  let calls = 0;
+  const catalog = createModelCatalog({
+    configuredModel: 'gpt-default',
+    now: () => 1000,
+    discover: async () => {
+      if (++calls === 1) throw Object.assign(new Error('connection closing'), { code: 'PROCESS_CLOSE_PENDING' });
+      return [{ id: 'gpt-discovered' }];
+    }
+  });
+  assert.deepEqual((await catalog.refresh()).modelOptions.map(model => model.id), ['gpt-default']);
+  assert.deepEqual((await catalog.refresh()).modelOptions.map(model => model.id), ['gpt-default', 'gpt-discovered']);
+  await catalog.refresh();
+  assert.equal(calls, 2);
 });
 
 test('pure injected transports without pid or kill have no process to reclaim',async()=>{
