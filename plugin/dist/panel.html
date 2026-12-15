@@ -1,7 +1,31 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>提问增强</title><style>/* Compact document editor: native controls, no external assets or runtime layout observers. */
-:root{color-scheme:light;--paper:#f7f9fc;--surface:#fff;--input:#eef2f7;--ink:#1e293b;--secondary:#435269;--muted:#59677b;--line:#d7e0ec;--leaf:#245ad3;--leaf-hover:#1948b3;--leaf-tint:#eaf0ff;--primary-ink:#fff;--warn:#80510b;--warn-bg:#fff4df;--remove:#963d32;--remove-bg:#fbe9e5;--focus:#245ad3;--disabled-ink:#667386;--radius:10px}
+:root {
+  color-scheme: light;
+  --paper: #f8f9fb;
+  --surface: #ffffff;
+  --input: #eef1f5;
+  --ink: #202630;
+  --secondary: #495566;
+  --muted: #637083;
+  --line: #dce1e8;
+  --leaf: #285bd4;
+  --leaf-hover: #204ab2;
+  --leaf-tint: #edf2ff;
+  --primary-ink: #ffffff;
+  --warn: #80510b;
+  --warn-bg: #fff4df;
+  --remove: #963d32;
+  --remove-bg: #fbe9e5;
+  --focus: #285bd4;
+  --focus-tint: rgba(40, 91, 212, .14);
+  --disabled-ink: #737d8a;
+  --radius: 12px;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --motion-fast: 140ms;
+  --motion-panel: 220ms;
+}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.6 "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased}
 button,textarea,input,select{font:inherit}
@@ -10,60 +34,96 @@ button:disabled{cursor:not-allowed;color:var(--disabled-ink)}
 button,textarea,input,select,summary{outline-offset:3px}
 button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--focus)}
 [hidden]{display:none!important}
-.workspace{max-width:780px;margin:0 auto;padding:16px}
-.masthead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.workspace{max-width:780px;margin:0 auto;padding:20px}
+.masthead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
 .heading-copy{min-width:0}
 .title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-h1{margin:0;font-size:17px;line-height:1.4;font-weight:650;letter-spacing:.02em}
+h1{margin:0;font-size:18px;line-height:1.4;font-weight:650;letter-spacing:-.01em}
 .connection{display:inline-flex;align-items:center;gap:5px;color:var(--secondary);font-size:12px;white-space:nowrap}
 .status-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex:none}
 .status-dot.ready{background:var(--leaf)}
 .status-dot.error{background:var(--warn)}
 .panel-activity{margin:3px 0 0;font-size:12px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
 .panel-controls{display:flex;gap:2px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.text-button{border:0;background:transparent;color:var(--secondary);font-size:12px;min-height:36px;padding:6px 8px;border-radius:6px;white-space:nowrap}
+.text-button{border:0;background:transparent;color:var(--secondary);font-size:12px;min-height:40px;padding:8px;border-radius:8px;white-space:nowrap}
 .text-button:hover:not(:disabled){background:var(--input);color:var(--ink)}
-.sync-bar{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:2px 8px 2px 12px;background:var(--input);border-radius:7px;font-size:12px;line-height:1.55;color:var(--secondary)}
+.sync-bar{display:flex;align-items:center;gap:8px;margin:0 0 20px;padding:0 0 8px;border-bottom:1px solid var(--line);font-size:12px;line-height:1.55;color:var(--muted)}
 .sync-bar>span{flex:1;min-width:0;overflow-wrap:anywhere}
-.sync-bar .text-button{flex:none;min-height:32px;color:var(--leaf)}
-.editor-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-.editor-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border:1px solid var(--line);background:var(--input);border-radius:9px;min-width:192px}
-.editor-tabs button{min-height:36px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--secondary);font-size:14px;line-height:1.4;padding:6px 18px;white-space:nowrap}
-.editor-tabs button[aria-selected=true]{background:var(--surface);border-color:var(--line);color:var(--leaf);font-weight:650}
-.editor-tabs button:hover:not([aria-selected=true]){color:var(--ink);background:var(--surface)}
-#compareToggle{color:var(--leaf)}
+.sync-bar .text-button{flex:none;color:var(--secondary)}
+.editor-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.editor-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  background: var(--input);
+  border-radius: 12px;
+  min-width: 200px;
+}
+.editor-tabs::before {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 4px);
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .08);
+  pointer-events: none;
+}
+.editor-tabs:has(#candidateTab[aria-selected=true])::before {
+  transform: translateX(100%);
+}
+.editor-tabs button{position:relative;min-height:36px;border:0;border-radius:8px;background:transparent;color:var(--secondary);font-size:14px;line-height:1.4;padding:8px 18px;white-space:nowrap}
+.editor-tabs button[aria-selected=true]{color:var(--ink);font-weight:650}
+.editor-tabs button:hover:not([aria-selected=true]){color:var(--ink)}
+#compareToggle{color:var(--secondary)}
 .check{display:flex;align-items:center;gap:7px;cursor:pointer;min-height:36px;font-size:12px}
 .check input{accent-color:var(--leaf);width:16px;height:16px;margin:0;flex:none}
-.auto-check{color:var(--secondary);white-space:nowrap}
+.auto-check{grid-column:1/-1;color:var(--secondary)}
 .editor-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .editor{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
-.editor-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--input)}
+.editor-heading{display:none;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px}
+.comparing .editor-heading{display:flex}
 h2{margin:0;font-size:13px;font-weight:600;line-height:1.5}
 .editable-label{font-size:12px;font-weight:400;color:var(--muted);white-space:nowrap}
-.enhanced-editor .editor-heading{background:var(--leaf-tint)}
+.enhanced-editor .editor-heading{background:var(--surface)}
 .enhanced-editor h2{color:var(--leaf)}
-.editor textarea{display:block;width:100%;height:184px;min-height:128px;max-height:560px;resize:vertical;border:0;padding:14px 16px;background:var(--surface);color:var(--ink);font-size:15px;line-height:1.8;outline-offset:-2px}
+.editor textarea {
+  display: block;
+  width: 100%;
+  height: clamp(200px, 28vh, 260px);
+  min-height: 144px;
+  max-height: 560px;
+  resize: vertical;
+  border: 0;
+  padding: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.85;
+}
+.editor textarea:focus-visible{outline:none}
 .editor textarea::placeholder{color:var(--muted);opacity:1}
-.editor-foot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 14px 9px;color:var(--muted);font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.editor-foot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 20px 14px;color:var(--muted);font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
 .editor-foot>span:first-child{min-width:0;overflow-wrap:anywhere}
 .editor-foot>span:last-child{white-space:nowrap}
-.editor:focus-within{border-color:var(--focus)}
+.editor:focus-within{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-tint)}
 .workspace[data-draft-state=stale] .enhanced-editor{border-color:var(--warn)}
 .workspace[data-draft-state=stale] #candidateStatus{color:var(--warn);font-weight:500}
-.action-bar{display:grid;gap:4px;margin-top:12px}
+.action-bar{display:grid;gap:4px;margin-top:16px}
 .main-actions{display:flex;align-items:stretch;gap:8px}
 .main-actions>button{flex:1;min-width:0}
-.main-actions #cancel{flex:0 0 auto;color:var(--warn)}
-.primary,.secondary{border:1px solid var(--line);border-radius:7px;min-height:42px;padding:8px 12px;font-size:13px;font-weight:600;line-height:1.5;white-space:normal;background:var(--surface);color:var(--ink)}
+.revision-actions #cancel{color:var(--warn)}
+.primary,.secondary{border:1px solid var(--line);border-radius:10px;min-height:44px;padding:10px 12px;font-size:13px;font-weight:600;line-height:1.5;white-space:normal;background:var(--surface);color:var(--ink)}
 .secondary:hover:not(:disabled){background:var(--input)}
 .primary,.workspace[data-draft-state=empty] #enhance:not(:disabled){background:var(--leaf);color:var(--primary-ink);border-color:var(--leaf)}
 .primary:hover:not(:disabled),.workspace[data-draft-state=empty] #enhance:hover:not(:disabled){background:var(--leaf-hover);border-color:var(--leaf-hover)}
 .primary:disabled,.secondary:disabled{background:var(--input);color:var(--disabled-ink);border-color:var(--line)}
-.revision-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0 8px}
+.revision-row{display:flex;align-items:center}.revision-row .revision-actions{width:100%}.revision-row #clearDraft{margin-left:auto}
 .revision-actions{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
-.revision-actions .text-button{min-height:34px;padding-inline:6px}
+.revision-actions .text-button{min-height:40px;padding-inline:8px}
 .revision-row .revision-actions .text-button:first-child{padding-left:0}
-.notice{margin:4px 0 6px;color:var(--secondary);font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+.notice{margin:4px 0 8px;color:var(--secondary);font-size:12px;line-height:1.7;overflow-wrap:anywhere}
 .notice:empty{display:none}
 .notice.error{color:var(--warn)}
 .storage-warning{font-size:12px;line-height:1.65;color:var(--warn);background:var(--warn-bg);border-left:3px solid var(--warn);padding:9px 12px;border-radius:6px;margin:8px 0;overflow-wrap:anywhere}
@@ -71,16 +131,42 @@ h2{margin:0;font-size:13px;font-weight:600;line-height:1.5}
 #acknowledgeCandidate{width:100%;border:1px solid var(--warn);background:var(--warn-bg);color:var(--warn);padding:8px 12px;margin:8px 0}
 #acknowledgeCandidate:disabled{color:var(--disabled-ink);border-color:var(--line);background:var(--input)}
 .hint{font-size:12px;line-height:1.65;color:var(--muted);margin:6px 0}
-.draft-target{margin:6px 0 14px}
-.supplementary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;border-top:1px solid var(--line)}
+.draft-target{margin:4px 0 20px}
+.supplementary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;border-top:1px solid var(--line)}
+#reviewDetails{grid-column:1/-1}
+#diagnosticsDetails{grid-column:1/-1;border-top:1px solid var(--line)}
 .supplementary>details{min-width:0}
 .supplementary>details[open]{grid-column:1/-1}
-summary{cursor:pointer}
-.supplementary summary,.settings-details>summary,.usage-details>summary{display:flex;align-items:center;gap:8px;min-height:40px;padding:7px 0;list-style:none;color:var(--secondary);font-size:13px;line-height:1.55}
+summary{cursor:pointer;border-radius:6px}
+@media(hover:hover) and (pointer:fine){
+  details>summary:hover{background:var(--input);color:var(--ink)}
+}
+details[open]>summary{color:var(--ink)}
+.supplementary summary,.settings-details>summary,.usage-details>summary,#diagnosticsDetails>summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 0;
+  list-style: none;
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
 summary::-webkit-details-marker{display:none}
-.supplementary summary::before,.settings-details>summary::before,.usage-details>summary::before{content:'＋';flex:none;width:12px;font-size:13px;color:var(--muted)}
-.supplementary details[open]>summary::before,.settings-details[open]>summary::before,.usage-details[open]>summary::before{content:'−'}
-.supplementary summary>span{min-width:0;font-size:12px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+details>summary::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 4px 0 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  color: var(--muted);
+  transform: rotate(-45deg);
+}
+details[open]>summary::before{transform:rotate(45deg)}
+.supplementary summary>span{min-width:0;margin-left:auto;font-size:12px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .context-body,.review-body{padding:2px 0 14px}
 .scope{display:flex;align-items:baseline;gap:8px;margin-bottom:5px;min-width:0}
 .scope strong{font-size:13px;font-weight:500;overflow-wrap:anywhere}
@@ -109,7 +195,7 @@ summary::-webkit-details-marker{display:none}
 .usage-body dt{color:var(--muted)}
 .usage-body dd{margin:0;color:var(--secondary);overflow-wrap:anywhere}
 .settings-details>summary>span{min-width:0;color:var(--muted);margin-left:auto;font-size:12px}
-.settings-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:4px 0 12px}
+.settings-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:8px 0 16px}
 .model-field{grid-column:1/-1;grid-row:2}
 .settings-field{min-width:0}
 .settings-field label{display:block;color:var(--secondary);font-size:12px;margin-bottom:6px}
@@ -121,12 +207,201 @@ summary::-webkit-details-marker{display:none}
 .workspace.collapsed{padding-block:8px}
 .collapsed .masthead{margin-bottom:0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(min-width:680px){.editor textarea{height:216px}}
+@media(min-width:680px){.editor textarea{height:260px}}
 @media(max-width:679px){.comparing .editor-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:540px){.workspace{padding:12px}.masthead{gap:8px}.title-row{gap:8px}.review-columns{grid-template-columns:minmax(0,1fr)}.supplementary{column-gap:12px}}
-@media(max-width:420px){.supplementary{grid-template-columns:minmax(0,1fr)}.supplementary summary>span{margin-left:auto;max-width:55%}.editor-tabs{min-width:176px}.editor-tabs button{padding-inline:12px}.editor textarea{height:168px;padding:12px}.revision-row{align-items:flex-start}.auto-check{margin-left:auto}h1{font-size:16px}}
-:root[data-theme=dark]{color-scheme:dark;--paper:#161c26;--surface:#202a39;--input:#1b2432;--ink:#edf2fa;--secondary:#c2cde0;--muted:#aab7ca;--line:#3b4a61;--leaf:#a8c7ff;--leaf-hover:#c3d9ff;--leaf-tint:#293c5a;--primary-ink:#122542;--warn:#f2c783;--warn-bg:#3b3021;--remove:#f3b6ad;--remove-bg:#422e31;--focus:#a8c7ff;--disabled-ink:#94a3b9}
-@media(prefers-reduced-motion:no-preference){button{transition:background-color 100ms ease,border-color 100ms ease}}
+@media(max-width:540px){.workspace{padding:16px}.masthead{gap:8px}.title-row{gap:8px}.review-columns{grid-template-columns:minmax(0,1fr)}.supplementary{column-gap:16px}}
+@media(max-width:420px) {
+  .supplementary{grid-template-columns:minmax(0,1fr)}
+  .supplementary summary>span{max-width:55%}
+  .editor-tabs{min-width:180px}
+  .editor-tabs button{padding-inline:12px}
+  .editor textarea{padding:16px}
+  .editor-foot{padding-inline:16px}
+  h1{font-size:17px}
+}
+@media(max-width:360px) {
+  .workspace{padding:12px}
+  .editor-tabs{min-width:164px}
+  .connection{font-size:11px}
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --paper: #181b20;
+  --surface: #20242b;
+  --input: #262b34;
+  --ink: #edf0f5;
+  --secondary: #c0c8d5;
+  --muted: #9da8b9;
+  --line: #353d49;
+  --leaf: #a4bfff;
+  --leaf-hover: #c2d2ff;
+  --leaf-tint: #28344d;
+  --primary-ink: #142344;
+  --warn: #f2c783;
+  --warn-bg: #3b3021;
+  --remove: #f3b6ad;
+  --remove-bg: #422e31;
+  --focus: #a4bfff;
+  --focus-tint: rgba(164, 191, 255, .16);
+  --disabled-ink: #8692a5;
+}
+/* CSS transitions run only for interaction. No animation engine or layout observer. */
+.workspace:not(.collapsed) .panel-activity {
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+#refreshContext[aria-busy=true]::before {
+  content:'';
+  display:inline-block;
+  width:12px;
+  height:12px;
+  margin-right:8px;
+  border:1.5px solid currentColor;
+  border-right-color:transparent;
+  border-radius:50%;
+  vertical-align:-2px;
+}
+.workspace[data-draft-state=adopted] #stageDraft::before {
+  content:'';
+  display:inline-block;
+  width:10px;height:6px;
+  border-left:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:rotate(-45deg);vertical-align:3px;
+  margin-right:8px;
+}
+.workspace[data-draft-state=adopted] #stageDraft {
+  background:var(--leaf-tint);
+  border-color:var(--leaf-tint);
+  color:var(--leaf);
+}
+@media(prefers-reduced-motion:no-preference) {
+  button{transition:background-color 150ms ease,border-color 150ms ease,transform 120ms var(--ease-out)}
+  .primary:active:not(:disabled),.secondary:active:not(:disabled){transform:scale(.985)}
+  .editor-tabs::before{transition:transform 220ms var(--ease-out)}
+  details>summary::before,#collapsePanel::before,#compareToggle::before{transition:transform var(--motion-fast) var(--ease-out)}
+  details>summary{transition:background-color var(--motion-fast) ease,color var(--motion-fast) ease}
+  .editor:not([hidden]),details[open]>.context-body,details[open]>.review-body,
+  details[open]>.settings-body,details[open]>.usage-body {
+    animation:surface-enter 180ms var(--ease-out);
+  }
+  #refreshContext[aria-busy=true]::before{animation:request-spin 900ms linear infinite}
+  .workspace[data-draft-state=adopted] #stageDraft::before{animation:check-enter 180ms var(--ease-out)}
+}
+@keyframes surface-enter {
+  from{opacity:.5;transform:translateY(4px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes request-spin {to{transform:rotate(360deg)}}
+
+/* Native, short disclosures. Older hosts keep their functional default;
+   no measurement loop, observer or retained compositor layer. */
+#collapsePanel::before,#compareToggle::before {
+  content:'';display:inline-block;width:6px;height:6px;margin-right:7px;
+  border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
+  transform:rotate(-45deg);vertical-align:1px;
+}
+#collapsePanel[aria-expanded=true]::before,#compareToggle[aria-pressed=true]::before{transform:rotate(45deg)}
+@keyframes check-enter {
+  from{opacity:0;transform:rotate(-45deg) scale(.7)}
+  to{opacity:1;transform:rotate(-45deg) scale(1)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  @supports (interpolate-size:allow-keywords) and (transition-behavior:allow-discrete) {
+    #panelBody {
+      interpolate-size:allow-keywords;block-size:auto;opacity:1;
+      overflow:clip;overflow-clip-margin:4px;
+      transition:block-size var(--motion-panel) var(--ease-out),
+        opacity var(--motion-fast) ease,display var(--motion-panel) allow-discrete;
+    }
+    #panelBody[hidden]{block-size:0;opacity:0}
+    @starting-style {#panelBody:not([hidden]){block-size:0;opacity:0}}
+    @supports selector(details::details-content) and (interactivity:inert) {
+      details::details-content {
+        interpolate-size:allow-keywords;block-size:0;opacity:0;
+        overflow:clip;overflow-clip-margin:4px;
+        transition:block-size var(--motion-panel) var(--ease-out),
+          opacity var(--motion-fast) ease,content-visibility var(--motion-panel) allow-discrete;
+      }
+      details[open]::details-content{block-size:auto;opacity:1}
+      details:not([open])>:not(summary){interactivity:inert}
+      details[open]>.context-body,details[open]>.review-body,
+      details[open]>.settings-body,details[open]>.usage-body{animation:none}
+    }
+  }
+}
+
+/* Sampled damped-spring curves: browser-native playback, zero idle JS frames.
+   Interaction reference: DesignBookmark Motion; original panel implementation. */
+:root{
+  --spring-tab:linear(0.00000,0.01990,0.07306,0.15035,0.24367,0.34602,0.45155,0.55556,0.65438,0.74535,0.82665,0.89723,0.95669,1.00512,1.04302,1.07119,1.09062,1.10244,1.10781,1.10792,1.10387,1.09671,1.08738,1.07669,1.06535,1.05393,1.04288,1.03255,1.02318,1.01492,1.00785,1.00199,0.99730,0.99372,0.99114,0.98945,0.98853,0.98824,0.98846,0.98908,0.98998,0.99108,0.99228,0.99352,0.99474,0.99591,0.99698,0.99794,0.99877,0.99948,1.00005,1.00050,1.00083,1.00106,1.00120,1.00127,1.00127,1.00122,1.00114,1.00103,1.00000);
+  --spring-surface:linear(0.00000,0.01587,0.05818,0.11976,0.19443,0.27701,0.36322,0.44962,0.53354,0.61298,0.68651,0.75321,0.81257,0.86441,0.90884,0.94615,0.97679,1.00131,1.02033,1.03449,1.04445,1.05083,1.05425,1.05525,1.05434,1.05199,1.04857,1.04443,1.03987,1.03510,1.03033,1.02570,1.02131,1.01726,1.01358,1.01030,1.00745,1.00500,1.00294,1.00126,0.99991,0.99886,0.99808,0.99754,0.99719,0.99700,0.99695,0.99700,0.99713,0.99732,0.99755,0.99780,0.99807,0.99833,0.99858,0.99883,0.99905,0.99925,0.99943,0.99959,1.00000);
+}
+
+/* Unknown-duration work: retain a readable label and animate a thin bar inside
+   the fixed button. Completion is driven by accepted results, never a timer. */
+#enhance,#stageDraft{position:relative;overflow:hidden}
+:is(#enhance,#stageDraft)[data-progress=pending]{
+  color:var(--ink);background:var(--leaf-tint);border-color:var(--line);
+}
+:is(#enhance,#stageDraft)[data-progress=pending]::after,
+:is(#enhance,#stageDraft)[data-progress=complete]::after{
+  content:'';position:absolute;bottom:3px;height:3px;border-radius:3px;
+  pointer-events:none;background:var(--leaf);
+}
+:is(#enhance,#stageDraft)[data-progress=pending]::after{
+  width:34%;left:33%;
+}
+:is(#enhance,#stageDraft)[data-progress=complete]::after{
+  left:8px;right:8px;transform-origin:left center;
+}
+@media(prefers-reduced-motion:no-preference){
+  :is(#enhance,#stageDraft)[data-progress=pending]::after{
+    left:0;animation:button-progress 1400ms cubic-bezier(.45,0,.55,1) infinite;
+  }
+  :is(#enhance,#stageDraft)[data-progress=complete]::after{
+    animation:button-progress-complete 240ms var(--ease-out);
+  }
+}
+@keyframes button-progress{
+  from{transform:translateX(-110%)}to{transform:translateX(310%)}
+}
+@keyframes button-progress-complete{
+  from{transform:scaleX(.34)}to{transform:scaleX(1)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .editor-tabs::before{transition:transform 720ms var(--spring-tab)}
+  .editor-tabs[data-active-editor=original]::before{animation:tab-stretch-left 720ms ease-out}
+  .editor-tabs[data-active-editor=candidate]::before{animation:tab-stretch-right 720ms ease-out}
+  .workspace[data-draft-state=adopted] #stageDraft::before{animation:check-draw 480ms ease-out}
+  @supports (interpolate-size:allow-keywords) and (transition-behavior:allow-discrete){
+    #panelBody{
+      transition:block-size 620ms var(--spring-surface),
+        opacity 180ms ease,display 620ms allow-discrete;
+    }
+    @supports selector(details::details-content) and (interactivity:inert){
+      details::details-content{
+        transition:block-size 620ms var(--spring-surface),
+          opacity 180ms ease,content-visibility 620ms allow-discrete;
+      }
+      details[open]>.context-body,details[open]>.review-body,
+      details[open]>.settings-body,details[open]>.usage-body{
+        transform-origin:50% 0;
+        animation:detail-release 620ms var(--spring-surface);
+      }
+    }
+  }
+}
+@keyframes tab-stretch-left{
+  0%,100%{scale:1 1}18%{scale:1.18 .9}48%{scale:.97 1.025}72%{scale:1.015 .99}
+}
+@keyframes tab-stretch-right{
+  0%,100%{scale:1 1}18%{scale:1.18 .9}48%{scale:.97 1.025}72%{scale:1.015 .99}
+}
+@keyframes detail-release{
+  from{opacity:0;transform:translateY(12px) scale(.975)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes check-draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 </style></head>
 <body>
 <main class="workspace" id="workspace">
@@ -138,7 +413,7 @@ summary::-webkit-details-marker{display:none}
     <div class="sync-bar"><span id="syncStatus" role="status">正在连接聊天背景…</span><button id="refreshContext" class="text-button" type="button">更新背景</button></div>
     <div class="editor-toolbar">
       <div class="editor-tabs" id="editorTabs" role="tablist" aria-label="选择原文或增强稿"><button id="originalTab" type="button" role="tab" aria-selected="true" aria-controls="originalPanel">原文</button><button id="candidateTab" type="button" role="tab" aria-selected="false" aria-controls="candidatePanel" tabindex="-1">增强稿</button></div>
-      <button id="compareToggle" class="text-button" type="button" aria-pressed="false">展开对照</button>
+      <button id="compareToggle" class="text-button" type="button" aria-pressed="false" aria-controls="originalPanel candidatePanel">展开对照</button>
     </div>
     <section class="editor-grid" aria-label="原文与增强稿对照">
       <article class="editor original-editor" id="originalPanel" role="tabpanel" aria-labelledby="originalTab">
@@ -155,8 +430,8 @@ summary::-webkit-details-marker{display:none}
       </article>
     </section>
     <div class="action-bar" aria-label="增强与采用">
-      <div class="main-actions"><button id="cancel" type="button" class="secondary" hidden>取消</button><button id="enhance" type="button" class="secondary" disabled>生成增强稿</button><button id="stageDraft" type="button" class="primary" disabled>采用为草稿</button></div>
-      <div class="revision-row"><div class="revision-actions" aria-label="原文与历史"><button id="restoreOriginal" type="button" class="text-button" disabled>恢复原文</button><button id="undo" type="button" class="text-button" disabled>撤销</button><button id="clearDraft" class="text-button" type="button">新问题</button></div><label class="check auto-check"><input type="checkbox" id="autoEnhance"><span>停顿后自动增强</span></label></div>
+      <div class="main-actions"><button id="enhance" type="button" class="secondary" disabled>生成增强稿</button><button id="stageDraft" type="button" class="primary" disabled>采用为草稿</button></div>
+      <div class="revision-row"><div class="revision-actions" aria-label="原文与历史"><button id="restoreOriginal" type="button" class="text-button" disabled>恢复原文</button><button id="undo" type="button" class="text-button" disabled>撤销</button><button id="cancel" type="button" class="text-button" hidden>取消</button><button id="clearDraft" class="text-button" type="button">新问题</button></div></div>
     </div>
     <p id="inputWarning" class="storage-warning" role="status" hidden></p>
     <p id="reloadWarning" class="storage-warning" role="alert" hidden></p>
@@ -180,7 +455,7 @@ summary::-webkit-details-marker{display:none}
         <p id="storageStatus" class="hint">草稿按当前面板隔离</p><p id="displayNote" class="hint"></p>
       </section></details>
       <details id="reviewDetails"><summary>改动与假设 <span class="review-summary" id="reviewSummary">生成后查看</span></summary><section class="review-body" aria-label="增强改动审阅"><p class="hint">意图变化由本地规则提示，可能误报或漏报，不作自动裁决。</p><ul id="intentHints" class="intent-hints"></ul><div class="diff-legend"><span class="added">新增</span><span class="removed">删除</span><span>与本次输入对比</span></div><div id="textDiff" class="text-diff"></div><div class="review-columns"><div><h3>改写说明</h3><ul id="changes"></ul></div><div><h3>需要留意的假设</h3><ul id="assumptions"></ul></div></div></section></details>
-      <details id="diagnosticsDetails"><summary>草稿与占用</summary><section class="context-body"><p id="diagnosticsText" class="hint"></p><div class="revision-actions"><button id="copyOriginal" type="button" class="text-button">复制完整原文</button><button id="copyCandidate" type="button" class="text-button">复制完整候选</button><button id="recoverStored" type="button" class="text-button" hidden>复制取回原记录</button></div><p class="hint">原文与撤销保留在本机。保存失败时请在关闭前复制；本面板不自动清理历史聊天的本地记录。</p></section></details>
+
     </div>
     <details id="usageDetails" class="usage-details"><summary id="usageSummary">待调用：未选择模型 · 尚未调用</summary><div class="usage-body"><dl id="usageBreakdown"></dl><p id="modelText" class="hint">仅记录增强调用，不包括主聊天和后续正式任务。</p><button id="copyDiagnostic" class="text-button" type="button" hidden>复制脱敏诊断</button><button id="regenerate" class="text-button" type="button" hidden>重新生成另一版</button></div></details>
     <details id="settingsDetails" class="settings-details"><summary>外观与模型 <span id="settingsSummary">跟随系统</span></summary><section class="settings-body" aria-label="面板设置">
@@ -188,10 +463,12 @@ summary::-webkit-details-marker{display:none}
       <div class="settings-field"><label for="languageSelect">界面语言</label><select id="languageSelect"><option value="zh-CN">简体中文</option><option value="en">English</option></select></div>
       <div class="settings-field model-field"><label for="modelSelect">下次请求模型</label><select id="modelSelect" disabled><option value="">正在读取可选模型…</option></select></div>
       <div class="settings-field"><label for="effortSelect">推理强度</label><select id="effortSelect" disabled><option value="">待模型信息</option></select></div>
+      <label class="check auto-check"><input type="checkbox" id="autoEnhance"><span>停顿后自动增强</span></label>
       <p id="languageNote" class="hint settings-note">只切换面板界面；增强稿仍跟随原文语言。</p>
       <p id="modelSelectionNote" class="hint settings-note">模型设置只影响本插件，不改变主聊天。切换后点击“生成增强稿”才会调用。</p>
       <p id="modelLatencyNote" class="hint settings-note">high / xhigh / max 等高强度或较长原文、上下文可能导致增强超时。可降低到 low / medium、精简文本，或换用其他可用模型。</p>
       <p id="modelCatalogNote" class="hint settings-note"></p><p id="settingsStorageWarning" class="hint settings-note" hidden></p>
+      <details id="diagnosticsDetails"><summary>草稿与占用</summary><section class="context-body"><p id="diagnosticsText" class="hint"></p><div class="revision-actions"><button id="copyOriginal" type="button" class="text-button">复制完整原文</button><button id="copyCandidate" type="button" class="text-button">复制完整候选</button><button id="recoverStored" type="button" class="text-button" hidden>复制取回原记录</button></div><p class="hint">原文与撤销保留在本机。保存失败时请在关闭前复制；本面板不自动清理历史聊天的本地记录。</p></section></details>
     </section></details>
   </div>
 </main>
@@ -20892,7 +21169,7 @@ var init_v4 = __esm({
 });
 
 // src/version.mjs
-var VERSION = "1.0.3";
+var VERSION = "1.1.0";
 
 // node_modules/zod/v4/mini/parse.js
 init_core2();
@@ -24213,6 +24490,8 @@ var copy = new Map(Object.entries({
   "\u539F\u8BDD\u3001\u80CC\u666F\u6216\u6A21\u578B\u6709\u53D8\u5316\uFF0C\u9700\u91CD\u65B0\u6838\u5BF9": "Original, context or model changed \u2014 review again",
   "\u5019\u9009\u7A3F \xB7 \u5C1A\u672A\u53D1\u9001": "Proposed rewrite \xB7 not sent",
   "\u5C1A\u672A\u751F\u6210": "No rewrite yet",
+  "\u81EA\u52A8\u589E\u5F3A\u5DF2\u5F00\u542F": "Auto rewrite on",
+  "\u5019\u9009\u7A3F\u53EF\u7F16\u8F91\u3002": "Review and edit the rewrite.",
   "\u66F4\u65B0\u80CC\u666F\u2026": "Updating context\u2026",
   "\u6B63\u5728\u589E\u5F3A\u2026": "Generating\u2026",
   "\u6B63\u5728\u6838\u5BF9\u80CC\u666F\u2026": "Checking context\u2026",
@@ -25188,6 +25467,7 @@ var ui = createUiTranslator(savedLanguage);
 var t = (text, options) => ui.text(text, options);
 var setUiText = (element, text, options) => ui.write(element, text, options);
 var systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+var motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 var themeNames = { system: "\u8DDF\u968F\u7CFB\u7EDF", light: "\u6D45\u8272", dark: "\u6DF1\u8272" };
 var composing = false;
 var compositionTarget = null;
@@ -25197,6 +25477,8 @@ var activeEditor = "original";
 var comparing = false;
 var collapsed = false;
 var adoptedLabel = "";
+var completedEnhancementRevision = -1;
+var completedEnhancementScope = "";
 var displayMode = "inline";
 var syncInfo = null;
 var refreshing = null;
@@ -25231,7 +25513,12 @@ function applyTheme() {
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
   elements.themeSelect.value = preferences.theme;
-  setUiText(elements.settingsSummary, themeNames[preferences.theme]);
+  renderSettingsSummary();
+}
+function renderSettingsSummary() {
+  let summary = t(themeNames[preferences.theme]);
+  if (elements.autoEnhance.checked) summary += " \xB7 " + t("\u81EA\u52A8\u589E\u5F3A\u5DF2\u5F00\u542F");
+  setUiText(elements.settingsSummary, summary);
 }
 function renderModelSettings() {
   const signature = JSON.stringify([ui.language, modelOptions, state.modelConfig]);
@@ -25306,15 +25593,24 @@ function changeInterfaceLanguage(value) {
 }
 if (elements.languageSelect) listen(elements.languageSelect, "change", (event) => changeInterfaceLanguage(event.target.value));
 function renderView() {
+  renderSettingsSummary();
   elements.workspace.dataset.draftState = requestBusy || preparing ? "busy" : state.candidateStale ? "stale" : adoptedLabel ? "adopted" : state.candidate ? "ready" : "empty";
+  elements.enhance.setAttribute("aria-busy", String(requestBusy || preparing));
   elements.workspace.classList.toggle("comparing", comparing);
   elements.workspace.classList.toggle("collapsed", collapsed);
+  elements.panelBody.inert = collapsed;
+  elements.panelBody.setAttribute("aria-hidden", String(collapsed));
   elements.panelBody.hidden = collapsed;
+  elements.stageDraft.setAttribute("aria-busy", String(stageBusy));
+  elements.enhance.dataset.progress = requestBusy || preparing ? "pending" : completedEnhancementRevision === interactionRevision && completedEnhancementScope === state.scopeKey && !state.candidateStale && state.candidate ? "complete" : "idle";
+  elements.stageDraft.dataset.progress = stageBusy ? "pending" : adoptedLabel ? "complete" : "idle";
+  elements.refreshContext.setAttribute("aria-busy", String(!!refreshing && refreshForced && !preparing && !stageBusy));
   setUiText(elements.collapsePanel, collapsed ? "\u5C55\u5F00\u9762\u677F" : "\u6536\u8D77\u9762\u677F");
   elements.collapsePanel.setAttribute("aria-expanded", String(!collapsed));
   setUiText(elements.compareToggle, comparing ? "\u6536\u8D77\u5BF9\u7167" : "\u5C55\u5F00\u5BF9\u7167");
   elements.compareToggle.setAttribute("aria-pressed", String(comparing));
   elements.editorTabs.hidden = comparing;
+  elements.editorTabs.dataset.activeEditor = activeEditor;
   for (const name of ["original", "candidate"]) {
     const selected = name === activeEditor;
     elements[`${name}Tab`].setAttribute("aria-selected", String(selected));
@@ -25340,6 +25636,18 @@ function notice(text, error62 = false) {
   setUiText(elements.notice, text, { diagnostic: true });
   elements.notice.classList.toggle("error", error62);
 }
+function acknowledgeEdit() {
+  if (motionPreference.matches || document.hidden || collapsed || !elements.notice.animate) return;
+  for (const animation2 of elements.notice.getAnimations()) if (animation2.id === "edit-feedback") animation2.cancel();
+  const animation = elements.notice.animate([{ opacity: 0.65 }, { opacity: 1 }], { duration: 180, easing: "ease-out" });
+  animation.id = "edit-feedback";
+  animation.onfinish = () => animation.cancel();
+}
+listen(motionPreference, "change", () => {
+  if (motionPreference.matches) {
+    for (const animation of elements.notice.getAnimations()) if (animation.id === "edit-feedback") animation.cancel();
+  }
+});
 function requireReload() {
   reloadRequired = true;
   backendReady = false;
@@ -25509,6 +25817,7 @@ function render({ review = true } = {}) {
   }
   const usedContext = state.conversationContext.length + state.manualContext.length + state.fixedConstraints.length + (state.fixedConstraints ? "\u3010\u672C\u804A\u5929\u56FA\u5B9A\u7EA6\u675F \xB7 \u7528\u6237\u4F18\u5148\u3011\n\n\n\u3010\u5DF2\u7ED1\u5B9A\u804A\u5929\u80CC\u666F\u3011\n".length : 0) + (state.manualContext ? "\n\n\u3010\u7528\u6237\u8865\u5145\u3011\n".length : 0);
   setUiText(elements.contextBudget, usedContext > 12e3 ? "\u672C\u6B21 12000 \u5B57\u7B26\u804A\u5929\u80CC\u666F\u9884\u7B97\u5185\uFF1A\u56FA\u5B9A\u7EA6\u675F\u4E0E\u8865\u5145\u4F18\u5148\u4FDD\u7559\uFF0C\u80CC\u666F\u524D\u90E8\u5DF2\u622A\u77ED\uFF0C\u4FDD\u7559\u8FD1\u671F\u5BF9\u8BDD\u3002" : "\u56FA\u5B9A\u7EA6\u675F\u4EC5\u4F5C\u7528\u4E8E\u672C\u804A\u5929\uFF0C\u968F\u8FD1\u671F\u80CC\u666F\u81EA\u52A8\u66F4\u65B0\u800C\u4FDD\u7559\uFF1B\u5171\u7528 12000 \u5B57\u7B26\u804A\u5929\u80CC\u666F\u9884\u7B97\u3002");
+  elements.reviewDetails.hidden = !state.candidate;
   elements.recoverStored.hidden = !state.storageBlocked;
   setUiText(elements.originalStatus, state.original === null ? "\u751F\u6210\u65F6\u4FDD\u5B58\u5F53\u524D\u8FD9\u6761\u539F\u6587" : "\u672C\u6B21\u589E\u5F3A\u539F\u6587\u5DF2\u4FDD\u7559\uFF0C\u53EF\u6062\u590D");
   setUiText(elements.candidateStatus, state.pending ? "\u6B63\u5728\u6574\u7406\u4F60\u7684\u95EE\u9898\u2026" : state.candidateStale ? "\u539F\u8BDD\u3001\u80CC\u666F\u6216\u6A21\u578B\u6709\u53D8\u5316\uFF0C\u9700\u91CD\u65B0\u6838\u5BF9" : state.candidate ? "\u5019\u9009\u7A3F \xB7 \u5C1A\u672A\u53D1\u9001" : "\u5C1A\u672A\u751F\u6210");
@@ -25615,6 +25924,7 @@ async function enhance({ forceRegenerate = false } = {}) {
   stopAutomatic();
   const targetState = state;
   const requestedOriginal = state.input;
+  completedEnhancementRevision = -1;
   const beforePrepare = interactionRevision;
   preparing = true;
   automatic.busy(true);
@@ -25645,7 +25955,9 @@ async function enhance({ forceRegenerate = false } = {}) {
       if (state === targetState) notice("\u8F93\u5165\u6216\u4E0A\u4E0B\u6587\u5DF2\u53D8\u5316\uFF0C\u672C\u6B21\u65E7\u7ED3\u679C\u5DF2\u5FFD\u7565\u3002");
       return;
     }
-    notice(result.inference?.cacheStatus === "hit" ? "\u5DF2\u590D\u7528\u76F8\u540C\u95EE\u9898\u4E0E\u80CC\u666F\u7684\u5019\u9009\u7A3F\uFF0C\u65B0\u589E\u6A21\u578B\u8C03\u7528 0 \u6B21\u3002" : "\u5019\u9009\u7A3F\u53EF\u7F16\u8F91\uFF1B\u6838\u5BF9\u540E\u91C7\u7528\u4E3A\u8349\u7A3F\uFF0C\u4ECD\u9700\u4F60\u624B\u52A8\u53D1\u9001\u3002");
+    completedEnhancementRevision = interactionRevision;
+    completedEnhancementScope = state.scopeKey;
+    notice(result.inference?.cacheStatus === "hit" ? "\u5DF2\u590D\u7528\u76F8\u540C\u95EE\u9898\u4E0E\u80CC\u666F\u7684\u5019\u9009\u7A3F\uFF0C\u65B0\u589E\u6A21\u578B\u8C03\u7528 0 \u6B21\u3002" : "\u5019\u9009\u7A3F\u53EF\u7F16\u8F91\u3002");
     const moveFocus = document.activeElement === elements.originalInput || document.activeElement === elements.enhance;
     selectEditor("candidate", moveFocus);
     persist();
@@ -25870,6 +26182,7 @@ listen(elements.autoEnhance, "change", () => {
     stopAutomatic();
     notice("\u81EA\u52A8\u9884\u89C8\u5DF2\u5173\u95ED\uFF0C\u53EF\u4EE5\u624B\u52A8\u751F\u6210\u589E\u5F3A\u7A3F\u3002");
   }
+  renderView();
 });
 listen(elements.enhance, "click", () => void enhance());
 listen(elements.regenerate, "click", () => void enhance({ forceRegenerate: true }));
@@ -25889,6 +26202,7 @@ listen(elements.restoreOriginal, "click", () => {
   persist();
   notice(restored ? "\u5DF2\u6062\u590D\u672C\u6B21\u589E\u5F3A\u524D\u7684\u539F\u6587\uFF0C\u6062\u590D\u64CD\u4F5C\u672A\u8C03\u7528\u6A21\u578B\u3002" : "\u5F53\u524D\u539F\u6587\u5C1A\u672A\u751F\u6210\u589E\u5F3A\u7A3F\uFF0C\u6CA1\u6709\u53EF\u6062\u590D\u7684\u672C\u6B21\u539F\u6587\u3002");
   elements.originalInput.focus();
+  acknowledgeEdit();
 });
 listen(elements.undo, "click", () => {
   if (composing) return;
@@ -25900,6 +26214,7 @@ listen(elements.undo, "click", () => {
   render();
   persist();
   notice("\u5DF2\u64A4\u9500\u4E0A\u4E00\u6B65\uFF0C\u7528\u91CF\u8BB0\u5F55\u4FDD\u6301\u4E0D\u53D8\u3002");
+  acknowledgeEdit();
 });
 listen(elements.clearDraft, "click", () => {
   if (composing) return;
@@ -25912,6 +26227,7 @@ listen(elements.clearDraft, "click", () => {
   persist();
   notice("\u53EF\u4EE5\u5F00\u59CB\u65B0\u95EE\u9898\uFF1B\u4E4B\u524D\u7684\u8349\u7A3F\u53EF\u901A\u8FC7\u64A4\u9500\u6062\u590D\u3002");
   elements.originalInput.focus();
+  acknowledgeEdit();
 });
 listen(elements.originalTab, "click", () => selectEditor("original"));
 listen(elements.candidateTab, "click", () => selectEditor("candidate"));
@@ -25966,6 +26282,7 @@ function dispose() {
   clearTimeout(persistTimer);
   lifecycle.dispose();
   ui.dispose();
+  for (const animation of elements.notice.getAnimations()) if (animation.id === "edit-feedback") animation.cancel();
   if (activeCall) {
     cancelRequest(activeCall.targetState);
     void bridge?.cancel({ contextHandle: activeCall.contextHandle, requestId: activeCall.token.id }).catch(() => {
@@ -26024,7 +26341,7 @@ async function connect({ manual = false } = {}) {
     setUiText(elements.modelCatalogNote, `${unavailablePreference ? "\u4E4B\u524D\u4FDD\u5B58\u7684\u6A21\u578B\u914D\u7F6E\u4E0D\u5728\u5F53\u524D\u53EF\u9009\u8303\u56F4\u5185\uFF0C\u5DF2\u663E\u793A\u9ED8\u8BA4\u914D\u7F6E\uFF1B\u8BF7\u786E\u8BA4\u540E\u518D\u751F\u6210\u3002" : ""}${status.modelCatalogNote || "\u6A21\u578B\u53EF\u9009\u5217\u8868\u4E0D\u4EE3\u8868\u672C\u6B21\u8C03\u7528\u5DF2\u83B7\u670D\u52A1\u786E\u8BA4\u3002"}`, { diagnostic: true });
     setUiText(elements.modelText, `${status.backend === "openai" ? "API" : "\u672C\u673A Codex CLI"} \xB7 \u4EC5\u8BB0\u5F55\u589E\u5F3A\u8C03\u7528\uFF0C\u4E0D\u5305\u62EC\u4E3B\u804A\u5929\u548C\u540E\u7EED\u6B63\u5F0F\u4EFB\u52A1\u3002`);
     if (!bridge.isHost) setUiText(elements.stageDraft, "\u590D\u5236\u5019\u9009\u7A3F");
-    notice(backendReady ? unavailablePreference ? "\u4E4B\u524D\u4FDD\u5B58\u7684\u6A21\u578B\u914D\u7F6E\u5F53\u524D\u4E0D\u53EF\u9009\u3002\u8BF7\u5C55\u5F00\u201C\u5916\u89C2\u4E0E\u6A21\u578B\u201D\u786E\u8BA4\u65B0\u914D\u7F6E\uFF0C\u518D\u751F\u6210\u5019\u9009\u3002" : "\u5199\u4E0B\u95EE\u9898\uFF0C\u5148\u751F\u6210\u4E00\u4EFD\u53EF\u5BA1\u9605\u7684\u589E\u5F3A\u7A3F\u3002" : status.message || "\u8BF7\u914D\u7F6E\u589E\u5F3A\u670D\u52A1\u3002\u539F\u6587\u7F16\u8F91\u4E0E\u590D\u539F\u4ECD\u53EF\u4F7F\u7528\u3002", !backendReady);
+    notice(backendReady ? unavailablePreference ? "\u4E4B\u524D\u4FDD\u5B58\u7684\u6A21\u578B\u914D\u7F6E\u5F53\u524D\u4E0D\u53EF\u9009\u3002\u8BF7\u5C55\u5F00\u201C\u5916\u89C2\u4E0E\u6A21\u578B\u201D\u786E\u8BA4\u65B0\u914D\u7F6E\uFF0C\u518D\u751F\u6210\u5019\u9009\u3002" : "" : status.message || "\u8BF7\u914D\u7F6E\u589E\u5F3A\u670D\u52A1\u3002\u539F\u6587\u7F16\u8F91\u4E0E\u590D\u539F\u4ECD\u53EF\u4F7F\u7528\u3002", !backendReady);
   } catch (error62) {
     if (reloadRequired || lifecycle.disposed) return;
     if (error62?.code === "PROCESS_EXIT_UNCONFIRMED") {

@@ -15,6 +15,8 @@ const copy = new Map(Object.entries({
   '连接中':'Connecting','已连接':'Connected','待配置':'Setup required','未连接':'Disconnected','正在检查连接。':'Checking the connection.','正在连接聊天背景…':'Connecting to chat context…',
   '只预览，不自动发送':'Preview only · never sent automatically','候选稿已就绪 · 尚未发送':'Rewrite ready · not sent','正在增强，可稍后展开查看':'Generating — you can expand this panel later','输入或配置已更新，候选稿待核对':'Input or settings changed — review the draft',
   '生成时保存当前这条原文':'The exact original is saved when generating','本次增强原文已保留，可恢复':'This original is preserved and can be restored','正在整理你的问题…':'Rewriting your question…','原话、背景或模型有变化，需重新核对':'Original, context or model changed — review again','候选稿 · 尚未发送':'Proposed rewrite · not sent','尚未生成':'No rewrite yet',
+  '自动增强已开启':'Auto rewrite on',
+  '候选稿可编辑。':'Review and edit the rewrite.',
   '更新背景…':'Updating context…','正在增强…':'Generating…','正在核对背景…':'Checking context…','已加入草稿':'Added to draft','已复制':'Copied','生成后查看':'Available after generation',
   '尚无聊天背景。':'No chat context available yet.','当前面板':'This panel','已提供项目快照':'Project snapshot available','未提供项目背景':'No project context','快照时间未提供':'Snapshot time unavailable',
   '草稿按绑定的聊天保存':'Drafts are saved for the linked chat','草稿按本面板保存，可恢复':'Drafts are saved for this panel and can be restored','未提供摘要':'No summary yet',

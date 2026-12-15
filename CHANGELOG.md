@@ -2,6 +2,13 @@
 
 Version numbers apply to the public distribution of Codex Prompt Enhancer. Release assets are versioned; fixes are delivered in a new release.
 
+## 1.1.0 — 2026-12-15
+
+- Give the editor more space and group auto-enhance and draft diagnostics in Appearance & model.
+- Add spring transitions to tabs and expandable sections with reduced-motion support.
+- Show in-button progress during generation and adoption. Only successful results fill the bar.
+- Preserve manual sending, undo, original text, context refresh and the existing plugin ID.
+
 ## 1.0.3 — 2026-12-10
 
 - Track App Server process exit separately from stdio closure. On Windows the process can exit normally before its pipes close, which could still pause the panel after the v1.0.2 fix.

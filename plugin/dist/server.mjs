@@ -27676,7 +27676,7 @@ var require_dist = __commonJS({
 });
 
 // src/version.mjs
-var VERSION = "1.0.3";
+var VERSION = "1.1.0";
 
 // node_modules/zod/v3/helpers/util.js
 var util;

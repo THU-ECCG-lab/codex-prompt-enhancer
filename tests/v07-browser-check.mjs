@@ -40,7 +40,7 @@ try{
   assert.match(await frame.locator('#usageSummary').textContent(),/待调用：GPT-6.2 Sol.*尚未调用/);
   await frame.locator('#usageDetails>summary').click();
   assert.match(await frame.locator('#usageBreakdown').textContent(),/下次请求模型.*gpt-6.2-sol/);
-  await frame.locator('#workspace').screenshot({path:join(output,'model-before-call.png')});
+  await frame.locator('#workspace').screenshot({animations:'disabled',path:join(output,'model-before-call.png')});
   await frame.locator('#usageDetails>summary').click();
   const a='第一问：请比较 1.20 的两种记录方法，只讨论，不修改文件。';
   await frame.locator('#fixedDetails>summary').click();
@@ -62,13 +62,13 @@ try{
   assert.match(evidence,/下次请求模型GPT-6.2 Astra \(gpt-6.2-astra\)/);
   assert.match(evidence,/本条记录请求模型GPT-6.2 Sol \(gpt-6.2-sol\)/);
   assert.match(await frame.locator('#modelLatencyNote').textContent(),/high \/ xhigh \/ max.*可能导致增强超时/);
-  await frame.locator('#workspace').screenshot({path:join(output,'model-evidence-zh.png')});
+  await frame.locator('#workspace').screenshot({animations:'disabled',path:join(output,'model-evidence-zh.png')});
   await frame.locator('#languageSelect').selectOption('en');
   assert.equal(await frame.locator('label[for="modelSelect"]').textContent(),'Next request model');
   assert.match(await frame.locator('#usageSummary').textContent(),/Requested: GPT-6.2 Sol.*Previous settings/);
   assert.match(await frame.locator('#usageBreakdown').textContent(),/actual model unconfirmed/);
   assert.match(await frame.locator('#modelLatencyNote').textContent(),/may lead to a timeout.*low \/ medium/);
-  await frame.locator('#workspace').screenshot({path:join(output,'model-evidence-en.png')});
+  await frame.locator('#workspace').screenshot({animations:'disabled',path:join(output,'model-evidence-en.png')});
   assert.equal(await frame.locator('#originalInput').inputValue(),a);
   assert.equal(await page.locator('#calls').textContent(),callsBeforeSelection);
   await frame.locator('#languageSelect').selectOption('zh-CN');
@@ -151,21 +151,48 @@ try{
   await frame.locator('#restoreOriginal').click();
   assert.equal(await frame.locator('#candidateInput').inputValue(),'新的中文问题：只讨论指标，不执行。');
   checks.push('Composition event ordering retains the new Chinese input');
-  await frame.locator('#workspace').screenshot({path:join(output,'panel-light.png')});
+  await frame.locator('#workspace').screenshot({animations:'disabled',path:join(output,'panel-light.png')});
   await page.locator('#hostDark').click();
   await wait(async()=>await frame.locator('html').getAttribute('data-theme')==='dark','Theme did not update');
-  await frame.locator('#workspace').screenshot({path:join(output,'panel-dark.png')});
+  await frame.locator('#workspace').screenshot({animations:'disabled',path:join(output,'panel-dark.png')});
   await page.setViewportSize({width:390,height:900});
   await frame.locator('#fixedDetails>summary').click();
-  await frame.locator('#workspace').screenshot({path:join(output,'panel-narrow.png')});
+  await frame.locator('#workspace').screenshot({animations:'disabled',path:join(output,'panel-narrow.png')});
   assert.equal(await frame.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   checks.push('Light, dark and narrow panel render without horizontal overflow');
+  assert.equal(await frame.locator('#autoEnhance').isVisible(), false);
+  assert.equal(await frame.locator('#diagnosticsDetails').isVisible(), false);
+  await frame.locator('#settingsDetails>summary').click();
+  await wait(() => frame.locator('#autoEnhance').isVisible(), 'Settings did not expand');
+  assert.equal(await frame.locator('#autoEnhance').isVisible(), true);
+  assert.equal(await frame.locator('#diagnosticsDetails').isVisible(), true);
+  await frame.locator('#autoEnhance').check();
+  assert.match(await frame.locator('#settingsSummary').textContent(), /自动增强已开启/);
+  await frame.locator('#autoEnhance').uncheck();
+  await frame.locator('#settingsDetails>summary').click();
+  const originalBeforeTabs = await frame.locator('#originalInput').inputValue();
+  await frame.locator('#originalTab').focus();
+  await frame.locator('#originalTab').press('ArrowRight');
+  assert.equal(await frame.locator('#candidateTab').getAttribute('aria-selected'), 'true');
+  await frame.locator('#candidateTab').press('Home');
+  assert.equal(await frame.locator('#originalTab').getAttribute('aria-selected'), 'true');
+  await frame.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running'));
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await frame.locator('#candidateTab').click();
+  assert.equal(await frame.evaluate(() => getComputedStyle(document.querySelector('#editorTabs'), '::before').transitionDuration), '0s');
+  assert.equal(await frame.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length), 0);
+  await frame.locator('#originalTab').click();
+  assert.equal(await frame.locator('#originalInput').inputValue(), originalBeforeTabs);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  checks.push('Secondary controls remain accessible, keyboard tabs preserve text, reduced motion stops movement and idle UI has no running animation');
+
   await frame.locator('#originalTab').click();
   const failedOriginal='合成超时测试：只整理问题，不修改文件。';
   await frame.locator('#originalInput').fill(failedOriginal);
   await page.request.post(origin+'/fixture/failGeneration');
   await frame.locator('#enhance').click();
   await wait(async()=>(await frame.locator('#notice').textContent()).includes('增强超时'),'Missing classified failure');
+  assert.equal(await frame.locator('#enhance').getAttribute('data-progress'),'idle');
   await frame.locator('#usageDetails>summary').click();
   await wait(()=>frame.locator('#copyDiagnostic').isVisible(),'Safe diagnostic was lost in state recording');
   assert.match(await frame.locator('#usageBreakdown').textContent(),/CODEX_TIMEOUT/);
@@ -243,7 +270,7 @@ try{
   let syntheticState;
   try {
     syntheticState={host:await page.locator('#transcript').textContent(),panel:await frame.evaluate(()=>({liveContext:document.querySelector('#liveContext')?.textContent,notice:document.querySelector('#notice')?.textContent,candidate:document.querySelector('#candidateInput')?.value,reviewHidden:document.querySelector('#acknowledgeCandidate')?.hidden,workspace:document.querySelector('#workspace')?.dataset,visibility:document.visibilityState,drafts:Object.keys(localStorage).filter(key=>key.startsWith('research-prompt-preview:v1:')).map(key=>localStorage.getItem(key))}))};
-    await frame.locator('#workspace').screenshot({path:join(output,'failure.png')});
+    await frame.locator('#workspace').screenshot({animations:'disabled',path:join(output,'failure.png')});
   } catch {}
   await writeFile(join(output,'failure.json'),JSON.stringify({message:error.message,errors,logs,checks,syntheticState,contextTrace},null,2)+'\n',{flag:'wx'});throw error;
 }finally{await browser?.close();if(server.exitCode===null)server.kill();}

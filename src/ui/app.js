@@ -39,6 +39,7 @@ const ui = createUiTranslator(savedLanguage);
 const t = (text, options) => ui.text(text, options);
 const setUiText = (element, text, options) => ui.write(element,text,options);
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 const themeNames = {system:'跟随系统',light:'浅色',dark:'深色'};
 let composing = false;
 let compositionTarget = null;
@@ -48,6 +49,7 @@ let activeEditor = 'original';
 let comparing = false;
 let collapsed = false;
 let adoptedLabel = '';
+let completedEnhancementRevision = -1, completedEnhancementScope = '';
 let displayMode = 'inline';
 let syncInfo = null;
 let refreshing = null;
@@ -72,7 +74,12 @@ function applyTheme() {
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
   elements.themeSelect.value = preferences.theme;
-  setUiText(elements.settingsSummary, themeNames[preferences.theme]);
+  renderSettingsSummary();
+}
+function renderSettingsSummary() {
+  let summary = t(themeNames[preferences.theme]);
+  if (elements.autoEnhance.checked) summary += ' · ' + t('自动增强已开启');
+  setUiText(elements.settingsSummary, summary);
 }
 function renderModelSettings() {
   const signature = JSON.stringify([ui.language,modelOptions,state.modelConfig]);
@@ -130,15 +137,25 @@ function changeInterfaceLanguage(value) {
 if(elements.languageSelect)listen(elements.languageSelect,'change',event=>changeInterfaceLanguage(event.target.value));
 
 function renderView() {
+  renderSettingsSummary();
   elements.workspace.dataset.draftState = requestBusy || preparing ? 'busy' : state.candidateStale ? 'stale' : adoptedLabel ? 'adopted' : state.candidate ? 'ready' : 'empty';
+  elements.enhance.setAttribute('aria-busy', String(requestBusy || preparing));
   elements.workspace.classList.toggle('comparing', comparing);
   elements.workspace.classList.toggle('collapsed', collapsed);
+  elements.panelBody.inert = collapsed;
+  elements.panelBody.setAttribute('aria-hidden', String(collapsed));
   elements.panelBody.hidden = collapsed;
+  elements.stageDraft.setAttribute('aria-busy', String(stageBusy));
+  elements.enhance.dataset.progress = requestBusy || preparing ? 'pending'
+    : completedEnhancementRevision === interactionRevision && completedEnhancementScope === state.scopeKey && !state.candidateStale && state.candidate ? 'complete' : 'idle';
+  elements.stageDraft.dataset.progress = stageBusy ? 'pending' : adoptedLabel ? 'complete' : 'idle';
+  elements.refreshContext.setAttribute('aria-busy', String(!!refreshing && refreshForced && !preparing && !stageBusy));
   setUiText(elements.collapsePanel, collapsed ? '展开面板' : '收起面板');
   elements.collapsePanel.setAttribute('aria-expanded', String(!collapsed));
   setUiText(elements.compareToggle, comparing ? '收起对照' : '展开对照');
   elements.compareToggle.setAttribute('aria-pressed', String(comparing));
   elements.editorTabs.hidden = comparing;
+  elements.editorTabs.dataset.activeEditor = activeEditor;
   for (const name of ['original', 'candidate']) {
     const selected = name === activeEditor;
     elements[`${name}Tab`].setAttribute('aria-selected', String(selected));
@@ -161,6 +178,17 @@ function setCollapsed(value) {
   if (collapsed) elements.collapsePanel.focus();
 }
 function notice(text, error = false) { setUiText(elements.notice,text,{diagnostic:true}); elements.notice.classList.toggle('error', error); }
+// Explicit edit actions acknowledge once; typing and background sync never replay it.
+function acknowledgeEdit() {
+  if (motionPreference.matches || document.hidden || collapsed || !elements.notice.animate) return;
+  for (const animation of elements.notice.getAnimations()) if (animation.id === 'edit-feedback') animation.cancel();
+  const animation = elements.notice.animate([{opacity:.65},{opacity:1}],{duration:180,easing:'ease-out'});
+  animation.id = 'edit-feedback';
+  animation.onfinish = () => animation.cancel();
+}
+listen(motionPreference,'change',() => {
+  if (motionPreference.matches) for (const animation of elements.notice.getAnimations()) if (animation.id === 'edit-feedback') animation.cancel();
+});
 function requireReload() {
   reloadRequired = true; backendReady = false; stopAutomatic();
   syncInfo = {...syncInfo,status:'error',code:'PROCESS_EXIT_UNCONFIRMED',requiresReload:true};
@@ -288,6 +316,7 @@ function render({ review = true } = {}) {
   }
   const usedContext = state.conversationContext.length + state.manualContext.length + state.fixedConstraints.length + (state.fixedConstraints ? '【本聊天固定约束 · 用户优先】\n\n\n【已绑定聊天背景】\n'.length : 0) + (state.manualContext ? '\n\n【用户补充】\n'.length : 0);
   setUiText(elements.contextBudget, usedContext > 12000 ? '本次 12000 字符聊天背景预算内：固定约束与补充优先保留，背景前部已截短，保留近期对话。' : '固定约束仅作用于本聊天，随近期背景自动更新而保留；共用 12000 字符聊天背景预算。');
+  elements.reviewDetails.hidden = !state.candidate;
   elements.recoverStored.hidden = !state.storageBlocked;
   setUiText(elements.originalStatus, state.original === null ? '生成时保存当前这条原文' : '本次增强原文已保留，可恢复');
   setUiText(elements.candidateStatus, state.pending ? '正在整理你的问题…' : state.candidateStale ? '原话、背景或模型有变化，需重新核对' : state.candidate ? '候选稿 · 尚未发送' : '尚未生成');
@@ -371,6 +400,7 @@ async function enhance({ forceRegenerate = false } = {}) {
   stopAutomatic();
   const targetState = state;
   const requestedOriginal = state.input;
+  completedEnhancementRevision = -1;
   const beforePrepare = interactionRevision;
   preparing = true; automatic.busy(true); render();
   const fresh = await refreshContext({forceRead:true});
@@ -395,7 +425,9 @@ async function enhance({ forceRegenerate = false } = {}) {
       if (state === targetState) notice('输入或上下文已变化，本次旧结果已忽略。');
       return;
     }
-    notice(result.inference?.cacheStatus === 'hit' ? '已复用相同问题与背景的候选稿，新增模型调用 0 次。' : '候选稿可编辑；核对后采用为草稿，仍需你手动发送。');
+    completedEnhancementRevision = interactionRevision;
+    completedEnhancementScope = state.scopeKey;
+    notice(result.inference?.cacheStatus === 'hit' ? '已复用相同问题与背景的候选稿，新增模型调用 0 次。' : '候选稿可编辑。');
     const moveFocus = document.activeElement === elements.originalInput || document.activeElement === elements.enhance;
     selectEditor('candidate', moveFocus);
     persist();
@@ -516,13 +548,13 @@ for (const input of [elements.originalInput, elements.conversationContext, eleme
     if (input !== elements.candidateInput) scheduleAutomatic(); else stopAutomatic();
   });
 }
-listen(elements.autoEnhance, 'change', () => { automatic.enable(elements.autoEnhance.checked); if (elements.autoEnhance.checked) { notice('自动预览已开启：停顿 3 秒后生成，调用间隔至少 8 秒，仍需手动采用。'); scheduleAutomatic(); } else { stopAutomatic(); notice('自动预览已关闭，可以手动生成增强稿。'); } });
+listen(elements.autoEnhance, 'change', () => { automatic.enable(elements.autoEnhance.checked); if (elements.autoEnhance.checked) { notice('自动预览已开启：停顿 3 秒后生成，调用间隔至少 8 秒，仍需手动采用。'); scheduleAutomatic(); } else { stopAutomatic(); notice('自动预览已关闭，可以手动生成增强稿。'); } renderView(); });
 listen(elements.enhance, 'click', () => void enhance());
 listen(elements.regenerate, 'click', () => void enhance({ forceRegenerate: true }));
 listen(elements.cancel, 'click', () => { stopAutomatic(); void cancelActive(); });
-listen(elements.restoreOriginal, 'click', () => { if (composing) return; syncOriginalEditor(); adoptedLabel = ''; stopAutomatic(); void cancelActive({ quiet: true }); const restored = restoreOriginal(state); activeEditor = 'original'; render(); persist(); notice(restored ? '已恢复本次增强前的原文，恢复操作未调用模型。' : '当前原文尚未生成增强稿，没有可恢复的本次原文。'); elements.originalInput.focus(); });
-listen(elements.undo, 'click', () => { if (composing) return; adoptedLabel = ''; stopAutomatic(); void cancelActive({ quiet: true }); undo(state); if (!state.candidate) activeEditor = 'original'; render(); persist(); notice('已撤销上一步，用量记录保持不变。'); });
-listen(elements.clearDraft, 'click', () => { if (composing) return; adoptedLabel = ''; stopAutomatic(); void cancelActive({ quiet: true }); clearDraft(state); activeEditor = 'original'; render(); persist(); notice('可以开始新问题；之前的草稿可通过撤销恢复。'); elements.originalInput.focus(); });
+listen(elements.restoreOriginal, 'click', () => { if (composing) return; syncOriginalEditor(); adoptedLabel = ''; stopAutomatic(); void cancelActive({ quiet: true }); const restored = restoreOriginal(state); activeEditor = 'original'; render(); persist(); notice(restored ? '已恢复本次增强前的原文，恢复操作未调用模型。' : '当前原文尚未生成增强稿，没有可恢复的本次原文。'); elements.originalInput.focus(); acknowledgeEdit(); });
+listen(elements.undo, 'click', () => { if (composing) return; adoptedLabel = ''; stopAutomatic(); void cancelActive({ quiet: true }); undo(state); if (!state.candidate) activeEditor = 'original'; render(); persist(); notice('已撤销上一步，用量记录保持不变。'); acknowledgeEdit(); });
+listen(elements.clearDraft, 'click', () => { if (composing) return; adoptedLabel = ''; stopAutomatic(); void cancelActive({ quiet: true }); clearDraft(state); activeEditor = 'original'; render(); persist(); notice('可以开始新问题；之前的草稿可通过撤销恢复。'); elements.originalInput.focus(); acknowledgeEdit(); });
 listen(elements.originalTab, 'click', () => selectEditor('original'));
 listen(elements.candidateTab, 'click', () => selectEditor('candidate'));
 listen(elements.editorTabs, 'keydown', event => {
@@ -555,6 +587,7 @@ listen(elements.stageDraft, 'click', async () => {
 function dispose() {
   if (lifecycle.disposed) return;
   persist(); automatic.cancel(); clearTimeout(persistTimer); lifecycle.dispose(); ui.dispose();
+  for (const animation of elements.notice.getAnimations()) if (animation.id === 'edit-feedback') animation.cancel();
   if (activeCall) { cancelRequest(activeCall.targetState); void bridge?.cancel({contextHandle:activeCall.contextHandle,requestId:activeCall.token.id}).catch(()=>{}); }
   Promise.resolve(bridge?.dispose?.()).catch(()=>{});
 }
@@ -589,7 +622,7 @@ async function connect({manual=false} = {}) {
   setUiText(elements.modelCatalogNote, `${unavailablePreference ? '之前保存的模型配置不在当前可选范围内，已显示默认配置；请确认后再生成。' : ''}${status.modelCatalogNote || '模型可选列表不代表本次调用已获服务确认。'}`, {diagnostic:true});
   setUiText(elements.modelText, `${status.backend === 'openai' ? 'API' : '本机 Codex CLI'} · 仅记录增强调用，不包括主聊天和后续正式任务。`);
   if (!bridge.isHost) setUiText(elements.stageDraft, '复制候选稿');
-  notice(backendReady ? unavailablePreference ? '之前保存的模型配置当前不可选。请展开“外观与模型”确认新配置，再生成候选。' : '写下问题，先生成一份可审阅的增强稿。' : status.message || '请配置增强服务。原文编辑与复原仍可使用。', !backendReady);
+  notice(backendReady ? unavailablePreference ? '之前保存的模型配置当前不可选。请展开“外观与模型”确认新配置，再生成候选。' : '' : status.message || '请配置增强服务。原文编辑与复原仍可使用。', !backendReady);
   } catch (error) {
     if (reloadRequired || lifecycle.disposed) return;
     if (error?.code === 'PROCESS_EXIT_UNCONFIRMED') {
