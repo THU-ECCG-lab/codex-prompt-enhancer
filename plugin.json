@@ -1,10 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "research-prompt-preview",
-  "version": "1.1.0",
-  "description": "A persistent prompt-enhancement panel for Codex: review context-aware rewrites, preserve the original, undo, and send manually.",
+  "version": "1.1.1",
+  "description": "An independent panel for the ChatGPT desktop app. Supports local Codex sessions only. Review rewrites, restore the original and send manually.",
   "keywords": [
+    "chatgpt",
+    "chatgpt-desktop",
     "codex",
+    "codex-local",
+    "prompt-enhancer",
     "prompt-enhancement",
     "context",
     "preview",
@@ -13,16 +17,16 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Codex Prompt Enhancer",
-        "shortDescription": "Review better questions before you send",
-        "longDescription": "Codex 提问增强：a persistent in-app panel for context-aware prompt rewrites. Preserve originals and undo, switch Chinese/English UI, review changes, then add a draft for manual sending.",
+        "displayName": "ChatGPT Desktop Prompt Enhancer",
+        "shortDescription": "Rewrite prompts in local Codex sessions only",
+        "longDescription": "Independent plugin. Only local Codex sessions in the ChatGPT desktop app are supported. Review context-aware rewrites, undo edits and send manually. 独立开发。目前仅支持 ChatGPT 桌面端的 Codex 本地模式。可恢复原文、撤销修改，采用后由你手动发送。",
         "category": "Productivity",
         "capabilities": [
           "Read"
         ],
         "defaultPrompt": [
-          "Open Codex Prompt Enhancer with relevant context from this chat. Preview only; do not execute my question.",
-          "打开提问增强面板，只预览，不执行原问题。"
+          "Open ChatGPT Desktop Prompt Enhancer in this local Codex session. Preview only. Do not carry out the task in my prompt.",
+          "在当前 Codex 本地会话打开提问增强面板，只预览，不执行原问题。"
         ],
         "brandColor": "#2563eb",
         "developerName": "THU-ECCG-lab",

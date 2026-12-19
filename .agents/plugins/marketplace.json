@@ -1,7 +1,7 @@
 {
   "name": "codex-prompt-enhancer",
   "interface": {
-    "displayName": "Codex Prompt Enhancer"
+    "displayName": "ChatGPT Desktop Prompt Enhancer"
   },
   "plugins": [
     {

@@ -1,14 +1,14 @@
 # Installation / 安装指南
 
-[简体中文](#简体中文) · [English](#english) · [v1.1.0 Release](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.1.0)
+[简体中文](#简体中文) · [English](#english) · [v1.1.1 Release](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.1.1)
 
 ## 简体中文
 
-请在 Codex 桌面端的本地聊天中使用 **v1.1.0**。ChatGPT 桌面应用里的 Chat 模式也不在支持范围内。已有安装请先看[升级指南](upgrading.md#简体中文)。
+**目前仅支持 ChatGPT 桌面端的 Codex 本地模式。** Chat、Work 和 Codex 云端会话暂不支持。已有安装请先看[升级指南](upgrading.md#简体中文)。
 
 ### 1. 准备运行环境
 
-需要 Node.js **22+**、插件进程可启动的兼容 Codex CLI，以及支持本地插件、MCP Apps 和持续面板的 Codex 桌面端。插件不包含 Node/CLI，也不代用户登录。已有可用 CLI 可以复用，桌面主聊天正常不证明插件能找到 CLI。
+需要 Node.js **22+**、插件进程可启动的兼容 Codex CLI，以及支持本地插件、MCP Apps 和持续面板的 ChatGPT 桌面端。插件不包含 Node/CLI，也不代用户登录。已有可用 CLI 可以复用，桌面主聊天正常不证明插件能找到 CLI。
 
 ```powershell
 node --version
@@ -20,10 +20,10 @@ codex login status
 
 ### 2. 下载、校验与预检
 
-从上方 Release 下载命名附件 `codex-prompt-enhancer-v1.1.0.zip` 和 `SHA256SUMS.txt`，不要使用 GitHub 自动生成的 Source code 包。下载目录中执行：
+从上方 Release 下载命名附件 `codex-prompt-enhancer-v1.1.1.zip` 和 `SHA256SUMS.txt`，不要使用 GitHub 自动生成的 Source code 包。下载目录中执行：
 
 ```powershell
-Get-FileHash -LiteralPath ".\codex-prompt-enhancer-v1.1.0.zip" -Algorithm SHA256
+Get-FileHash -LiteralPath ".\codex-prompt-enhancer-v1.1.1.zip" -Algorithm SHA256
 Get-Content -LiteralPath ".\SHA256SUMS.txt"
 ```
 
@@ -44,9 +44,9 @@ node scripts/install.mjs
 codex plugin list --json
 ```
 
-核对插件 `research-prompt-preview@codex-prompt-enhancer` 版本为 `1.1.0` 并已启用。保存草稿，正常完全退出目标桌面实例，等待它及退出中的辅助进程自然结束后重开；不要快速反复重启或强制结束所有 Codex 任务。保留已注册的解压目录。在聊天中说：**“打开提问增强面板”**。
+核对插件 `research-prompt-preview@codex-prompt-enhancer` 版本为 `1.1.1` 并已启用。保存草稿，正常完全退出目标桌面实例，等待它及退出中的辅助进程自然结束后重开；不要快速反复重启或强制结束所有 Codex 任务。保留已注册的解压目录。切换到 Codex 本地会话，输入 **「打开提问增强面板」**。
 
-也可使用 Git 来源安装。在完成环境检查且没有已有同名来源时，先登记 `codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.1.0`；成功后执行 `codex plugin add research-prompt-preview@codex-prompt-enhancer`，再核对版本。ZIP 与 Git 是两种来源方式，不要同时登记。
+也可使用 Git 来源安装。在完成环境检查且没有已有同名来源时，先登记 `codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.1.1`；成功后执行 `codex plugin add research-prompt-preview@codex-prompt-enhancer`，再核对版本。ZIP 与 Git 是两种来源方式，不要同时登记。
 
 ### 4. 使用与错误处理
 
@@ -60,11 +60,11 @@ codex plugin list --json
 
 ## English
 
-Use **v1.1.0** in a local Codex desktop chat. ChatGPT Chat mode, including the Chat interface in the desktop app, is outside the supported environment. For an existing installation, follow the [upgrade guide](upgrading.md#english).
+**Only local Codex sessions in the ChatGPT desktop app are supported.** Chat, Work and Codex Cloud sessions are unsupported. For an existing installation, follow the [upgrade guide](upgrading.md#english).
 
 ### 1. Prepare the environment
 
-You need **Node.js 22+**, a compatible Codex CLI that the plugin can launch, and a Codex desktop supporting local plugins, MCP Apps and a persistent panel. The package does not bundle Node/CLI or sign in for you. An existing usable CLI can be reused; a working desktop chat does not establish CLI availability.
+You need **Node.js 22+**, a compatible Codex CLI that the plugin can launch, and the ChatGPT desktop app with support for local plugins, MCP Apps and a persistent panel. The package does not bundle Node/CLI or sign in for you. An existing usable CLI can be reused; a working desktop chat does not establish CLI availability.
 
 ```powershell
 node --version
@@ -76,10 +76,10 @@ If missing, follow [Node.js installation](https://nodejs.org/en/download) and th
 
 ### 2. Download, verify and check
 
-Download `codex-prompt-enhancer-v1.1.0.zip` and `SHA256SUMS.txt` from the Release above, not GitHub's automatic Source code archives. In the download directory:
+Download `codex-prompt-enhancer-v1.1.1.zip` and `SHA256SUMS.txt` from the Release above, not GitHub's automatic Source code archives. In the download directory:
 
 ```powershell
-Get-FileHash -LiteralPath ".\codex-prompt-enhancer-v1.1.0.zip" -Algorithm SHA256
+Get-FileHash -LiteralPath ".\codex-prompt-enhancer-v1.1.1.zip" -Algorithm SHA256
 Get-Content -LiteralPath ".\SHA256SUMS.txt"
 ```
 
@@ -100,9 +100,9 @@ node scripts/install.mjs
 codex plugin list --json
 ```
 
-Verify that `research-prompt-preview@codex-prompt-enhancer` is enabled at `1.1.0`. Save drafts, quit the intended desktop normally, let it and its exiting helpers finish, then reopen. Avoid rapid relaunches or force-stopping all Codex tasks. Keep the registered extraction directory. Ask in your chat: **“Open the prompt enhancer panel.”**
+Verify that `research-prompt-preview@codex-prompt-enhancer` is enabled at `1.1.1`. Save drafts, quit the intended desktop normally, let it and its exiting helpers finish, then reopen. Avoid rapid relaunches or force-stopping all Codex tasks. Keep the registered extraction directory. In a local Codex session, ask **“Open the prompt enhancer panel.”**
 
-Git installation is also available. After environment checks and only with no conflicting source, register `codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.1.0`; after success run `codex plugin add research-prompt-preview@codex-prompt-enhancer` and verify the version. Choose ZIP or Git rather than registering both.
+Git installation is also available. After environment checks and only with no conflicting source, register `codex plugin marketplace add https://github.com/THU-ECCG-lab/codex-prompt-enhancer.git --ref v1.1.1`; after success run `codex plugin add research-prompt-preview@codex-prompt-enhancer` and verify the version. Choose ZIP or Git rather than registering both.
 
 ### 4. Use and troubleshoot
 

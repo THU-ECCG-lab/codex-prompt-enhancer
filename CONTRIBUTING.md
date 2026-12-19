@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for improving Codex Prompt Enhancer. Small, focused changes with a clear explanation are easiest to review.
+Thanks for improving ChatGPT Desktop Prompt Enhancer. Small, focused changes with a clear explanation are easiest to review.
 
 ## Development
 

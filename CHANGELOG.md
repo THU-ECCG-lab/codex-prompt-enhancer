@@ -1,6 +1,16 @@
 # Changelog
 
-Version numbers apply to the public distribution of Codex Prompt Enhancer. Release assets are versioned; fixes are delivered in a new release.
+## 1.1.1 — 2026-12-19
+
+- Rename the plugin to **ChatGPT Desktop Prompt Enhancer**. The repository, marketplace and plugin identifiers are unchanged.
+- Clarify the supported environment in English and Chinese. Only local Codex sessions in the ChatGPT desktop app are supported.
+- Keep the same panel interactions, draft storage keys and manual sending behavior. No Work adapter is included.
+
+### 中文
+
+- 插件更名为 **ChatGPT Desktop Prompt Enhancer**，仓库名、插件标识和草稿存储键保持不变。
+- 更新中英文介绍、安装与升级说明。目前仅支持 ChatGPT 桌面端的 Codex 本地模式。
+- 保留跨轮侧栏、原文恢复、撤销和手动发送流程。此版本不含 Work 实验代码。
 
 ## 1.1.0 — 2026-12-15
 
@@ -51,4 +61,4 @@ First public release.
 - Bounded caches, queues and retained history; cancellation and recovery controls.
 - Prebuilt release packaging, bilingual documentation, offline tests and MIT licensing.
 
-Inspired by WorkBuddy's prompt-enhancement feature. The public product name is **Codex Prompt Enhancer**; the technical plugin identifier is `research-prompt-preview`. Source changes can affect host-local storage scope, so back up important text before switching installation sources.
+Inspired by WorkBuddy's prompt-enhancement feature. The first public release used the name **Codex Prompt Enhancer**. The technical plugin identifier is `research-prompt-preview`. Source changes can affect host-local storage scope, so back up important text before switching installation sources.

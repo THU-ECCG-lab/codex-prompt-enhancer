@@ -74,7 +74,7 @@ export async function diagnoseEnvironment({env=process.env,cwd=process.cwd(),pla
 
 export function formatDiagnostics(report) {
   const env=report.environment;
-  return ['Codex Prompt Enhancer: local, redacted diagnostic',
+  return ['ChatGPT Desktop Prompt Enhancer: local, redacted diagnostic',
     'Scope: this terminal environment; not proof of the installed desktop plugin environment.',
     'CLI: '+(env.cliVersion||'unconfirmed')+'; launcher: '+(env.launcherKind||'unresolved')+'; login: '+env.loginStatus+'.',
     'CLI prerequisites: '+(env.prerequisitesPassed?'passed':'blocked')+'. Model and network access were NOT tested.',

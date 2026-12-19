@@ -4,7 +4,7 @@
 
 ## Supported environment
 
-**v1.1.0 is the current release.** Windows with a compatible Codex desktop host is the initial support target. Automated validation is complete for the checks described below; real-desktop installation, upgrades and draft restoration have not been comprehensively verified across supported environments.
+v1.1.1 is the current release. **Only local Codex sessions in the ChatGPT desktop app are supported.** Windows is the initial target platform. Automated validation is complete for the checks described below; real-desktop installation, upgrades and draft restoration have not been comprehensively verified across supported environments.
 
 Required components:
 
@@ -16,11 +16,11 @@ The CLI must provide `codex plugin marketplace` and `codex plugin add`. Node.js 
 
 | Surface | Scope |
 | --- | --- |
-| Compatible Windows Codex desktop | Initial support target; host-specific behavior still needs verification |
+| ChatGPT desktop app on Windows, local Codex mode only | Initial support target; host-specific behavior still needs verification |
 | Browser with a synthetic host | Automated UI validation, not evidence of real-desktop integration |
-| macOS or Linux Codex desktop | Not validated by this release |
+| Other operating systems | Not validated by this release |
 | Codex CLI without a graphical host | Backend/development use; no persistent graphical panel by itself |
-| ChatGPT Chat (including desktop), web/mobile or another MCP client | Outside the supported environment for this release |
+| Chat, Work, Codex Cloud, web, mobile and other MCP clients | Outside the supported environment for this release |
 
 The panel requests persistent in-app display. Its exact placement, size and lifecycle are controlled by the host. The intended workflow is to keep the main chat active while using a persistent side panel, without opening a separate browser window.
 
@@ -118,7 +118,7 @@ Internal source layout and fixtures are not a stable programming API. Host inter
 
 ## 中文要点
 
-- 当前正式版为 **v1.1.0**，首要支持目标为兼容的 Windows Codex 桌面端本地会话。ChatGPT 的 Chat 模式不在支持范围内。自动化、包完整性与模拟宿主检查已完成；真实桌面安装、升级和草稿恢复尚未全面验证。
+- 当前正式版为 **v1.1.1**，首先面向 Windows。**目前仅支持 ChatGPT 桌面端的 Codex 本地模式。** Chat、Work 和 Codex 云端会话暂不支持。自动化、包完整性与模拟宿主检查已完成；真实桌面安装、升级和草稿恢复尚未全面验证。
 - 需要 Node.js 22+、兼容的本机 Codex CLI 和宿主接口。安装可先完成，增强前需要可用认证与模型权限；预检通过不代表网络或模型调用成功。
 - 在解压包根目录运行 `node scripts/install.mjs --check`，已有安装按[升级指南](upgrading.md#简体中文)处理。不同来源可能改变存储范围，先备份，不同时启用重复副本。
 - 保留主聊天与持续侧栏方式，自动更新已绑定聊天的近期背景；只增强、不执行原问题，保留原文和撤销，采用后仍由用户手动发送。

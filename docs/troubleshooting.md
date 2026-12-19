@@ -2,6 +2,8 @@
 
 [English README](../README.md) · [中文说明](../README.zh-CN.md)
 
+**Before troubleshooting, check the session.** Only local Codex sessions in the ChatGPT desktop app are supported. If you are in Chat or Work, switch to a local Codex session before opening the panel.
+
 The diagnostic tools described here have been available since **v1.0.1**. A report describes the environment where it ran; a terminal check does not establish the state of an already-running desktop plugin.
 
 ## 1. Desktop startup: `Connection for host ID local not found`
@@ -95,6 +97,8 @@ Include:
 Do not include real questions, full chat history, proxy subscriptions/endpoints, authentication files, keys or private paths. A successful diagnostic or second launch is not full desktop verification. Use the [verification checklist](desktop-acceptance.md) to record what was actually tested.
 
 ## 中文操作要点
+
+**先检查会话类型。** 目前仅支持 ChatGPT 桌面端的 Codex 本地模式。 如果你在 Chat 或 Work 中找不到面板入口，请切换至 Codex 本地会话。
 
 - `Connection for host ID local not found` 指向 Codex 桌面主进程的宿主连接查询。不能仅凭弹窗认定插件、CLI 或网络是根因，也不能排除间接交互。相关官方仓库 issue 见上文；本文没有确认官方修复，本插件不宣称修复该桌面异常。
 - 保存草稿后正常退出，等待该实例退出再重开，是社区临时建议，并非已确认修复，也可能无效。不要批量杀进程、清缓存或重置配置来掩盖问题。

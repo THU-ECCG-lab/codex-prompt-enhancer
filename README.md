@@ -1,12 +1,14 @@
-# Codex Prompt Enhancer
+# ChatGPT Desktop Prompt Enhancer
 
 [简体中文](README.zh-CN.md) · [Install](docs/installation.md#english) · [Upgrade](docs/upgrading.md#english) · [Releases](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases)
 
-**Rewrite your question with context. Review it before you send.**
+**Only local Codex sessions in the ChatGPT desktop app are supported.** Chat, Work and Codex Cloud sessions are outside the supported scope.
 
-Codex Prompt Enhancer provides a persistent in-app panel for supported Codex desktop clients. Keep working in the main chat while turning your original question into an editable draft. Review, restore or undo, then adopt it when ready. **You still send the message yourself.**
+Keep your conversation going while you draft the next question in a side panel. The panel uses recent context from the linked chat to rewrite your prompt. Review the changes, edit the draft, restore the original or undo an edit. **You decide when to send.** The plugin never carries out the task in your prompt.
 
-**Current stable release [v1.1.0](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.1.0).** The [refreshed panel](docs/panel-interactions.md) gives drafts more space and shows progress inside the buttons. Use the panel in a local Codex desktop chat. ChatGPT Chat mode is outside the supported environment. See the [validation scope](docs/compatibility.md#validation-results) for what has been tested. Codex Prompt Enhancer is an independent project.
+**[Download v1.1.1](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.1.1)** · [Panel controls](docs/panel-interactions.md) · [Compatibility](docs/compatibility.md#validation-results)
+
+Previously named **Codex Prompt Enhancer**. The repository and plugin ID are unchanged. This independent project is maintained by THU-ECCG-lab and has no affiliation with or endorsement from OpenAI.
 
 <img src="docs/images/panel-en.png" width="420" alt="English prompt enhancer panel showing a synthetic example and manual draft controls">
 
@@ -18,7 +20,7 @@ You need **Node.js 22+**, a compatible local Codex CLI the plugin can launch, an
 
 For a first installation, follow the [installation guide](docs/installation.md#english): download the named prebuilt ZIP, verify SHA-256, run the read-only check, then install. No `npm install` is needed for the prebuilt package. If already installed, follow [upgrading](docs/upgrading.md#english) to handle fixed tags, ZIP paths and source conflicts without first uninstalling the plugin. Save important drafts before updating or restarting.
 
-After installation, reopen the desktop normally and ask **“Open the prompt enhancer panel.”** The plugin identifier is `research-prompt-preview`; its public marketplace is `codex-prompt-enhancer`.
+After installation, reopen the ChatGPT desktop app, switch to **Codex**, open a **local session** and ask **“Open the prompt enhancer panel.”** The plugin identifier is `research-prompt-preview`; its public marketplace is `codex-prompt-enhancer`.
 
 ## Slow generation or errors
 
@@ -28,7 +30,7 @@ Use [troubleshooting](docs/troubleshooting.md) and `node scripts/diagnose.mjs --
 
 ## Use it
 
-1. Keep working in the main chat and open the panel once.
+1. In a local Codex session, ask **“Open the prompt enhancer panel.”** The panel stays available across turns.
 2. Enter your next question in **Original**. Add standing instructions or extra context when useful.
 3. Choose **Generate rewrite** and inspect the result. You can edit it, compare changes, restore the original or undo.
 4. If the context changes, regenerate or explicitly review the existing draft.

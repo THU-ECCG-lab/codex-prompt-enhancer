@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "research-prompt-preview",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "files": [
     {
       "path": "LICENSE",
@@ -16,12 +16,12 @@
     {
       "path": "dist/panel.html",
       "bytes": 1145061,
-      "sha256": "4877db0d3b03587f273a03a1412e0052d59a1f4928d7d56fd2018ff9e44d88ae"
+      "sha256": "0c38d2e64dada8d575964c648cce11115194bec7ea7681a837ee927548f42f72"
     },
     {
       "path": "dist/server.mjs",
       "bytes": 1553739,
-      "sha256": "e6aaf9b76476ef9b690b87da9eacfac6cbfab43427792219654dd79428a22556"
+      "sha256": "6b2b3258ebcace59a3b0965194b4e157c81f61f6a451e4f0ff022007291d0b3e"
     },
     {
       "path": "mcp.json",
@@ -30,18 +30,18 @@
     },
     {
       "path": "plugin.json",
-      "bytes": 1277,
-      "sha256": "8a1de0237968dc64634c84d3856afec99a2af69765a3592a0706ca456b5a4e0a"
+      "bytes": 1523,
+      "sha256": "55204b0e4addb4958c943e471e37ef35c7cc2e20fee009a9ff65dbc8b69035ac"
     },
     {
       "path": "skills/research-prompt-preview/SKILL.md",
-      "bytes": 6132,
-      "sha256": "800e2aab2d67e155ea3adc020f34a1bf5ae0cba5bac7aae9e76e35fce65d51b7"
+      "bytes": 6471,
+      "sha256": "76e92fb07215e55c66bc9d40e91cf9281efe46f68155912e5bff04f3d699c7e3"
     },
     {
       "path": "skills/research-prompt-preview/agents/openai.yaml",
-      "bytes": 346,
-      "sha256": "3bf699868e8da4ba2ca2920486c43276dd3f565a9c8116649c31f082d7146049"
+      "bytes": 323,
+      "sha256": "a2ec277aa48eeefa50e4c0227010c6c29a38825c381c45b254492723f15ebcb1"
     },
     {
       "path": "third-party-licenses/@hono/node-server@2.1.11/LICENSE",

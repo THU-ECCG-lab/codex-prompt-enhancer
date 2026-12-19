@@ -121,7 +121,7 @@ export async function inspectEnvironment({nodeVersion=process.versions.node,bina
 
 export function formatPreflight(report) {
   const labels={passed:'OK',failed:'BLOCKED',warning:'NOTE','not-tested':'UNVERIFIED'};
-  return ['Codex Prompt Enhancer environment check',...report.checks.flatMap(check=>[
+  return ['ChatGPT Desktop Prompt Enhancer environment check',...report.checks.flatMap(check=>[
     '['+labels[check.status]+'] '+check.message,...(check.nextStep?['  Next: '+check.nextStep]:[]),
     ...(check.missingFlags?.length?['  Missing options: '+check.missingFlags.join(', ')]:[])
   ]),'Installation prerequisites: '+(report.canInstall?'ready':'blocked')+'.',

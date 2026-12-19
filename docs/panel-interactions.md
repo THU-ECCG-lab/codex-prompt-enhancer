@@ -1,6 +1,6 @@
 # Panel interactions / 面板交互
 
-v1.1.0 · [Upgrade guide / 升级指南](upgrading.md)
+v1.1.1 · [Upgrade guide / 升级指南](upgrading.md)
 
 | 操作 / Action | 反馈 / Feedback | 行为边界 / Boundary |
 | --- | --- | --- |

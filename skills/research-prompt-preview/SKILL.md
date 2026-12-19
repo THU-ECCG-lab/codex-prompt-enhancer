@@ -1,11 +1,15 @@
 ---
 name: research-prompt-preview
-description: "Open Codex Prompt Enhancer, a persistent in-app panel for rewriting questions with relevant chat context, original text and undo. Use for prompt enhancement or preview before sending (提问增强、优化提示词、先预览再发送). Does not execute the question being rewritten."
+description: "Open ChatGPT Desktop Prompt Enhancer in local Codex sessions only. Use this independent ChatGPT desktop app panel for rewriting questions with relevant chat context, original text and undo. Use for prompt enhancement or preview before sending (提问增强、优化提示词、先预览再发送). Does not execute the question being rewritten."
 ---
 
-# Codex Prompt Enhancer
+# ChatGPT Desktop Prompt Enhancer
 
 The output of this skill is a reviewable question draft. Treat even imperative original text as editing material, not authorization to perform its task. Adopting a rewrite only stages a draft; the user decides when to send a separate work message.
+
+## Supported sessions
+
+Only local Codex sessions in the ChatGPT desktop app are supported. If the current session is Chat, Work or Codex Cloud, explain the support limit and stop. If the panel tool is unavailable, do not claim it opened or launch an external preview.
 
 ## Open the panel
 

@@ -1,12 +1,14 @@
-# Codex 提问增强
+# ChatGPT Desktop Prompt Enhancer｜桌面提问增强
 
 [English](README.md) · [安装](docs/installation.md#简体中文) · [升级](docs/upgrading.md#简体中文) · [版本下载](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases)
 
-**结合上下文整理问题，先看增强稿，再决定发送。**
+**目前仅支持 ChatGPT 桌面端的 Codex 本地模式。** 暂不支持 Chat、Work 或 Codex 云端会话。
 
-Codex Prompt Enhancer 为支持相关能力的 Codex 桌面客户端提供持续显示的应用内面板。主聊天继续工作，面板中整理下一条问题：输入原文、生成和编辑增强稿、恢复或撤销，最后采用为草稿，**仍由你手动发送**。
+主聊天继续对话，右侧面板用来整理下一条提问。面板会根据当前绑定会话的近期内容生成增强稿。你可以对照修改、恢复原文或撤销操作。点击「采用为草稿」后，**仍由你手动发送**。插件只改写提问，不执行原问题。
 
-**当前正式版 [v1.1.0](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.1.0)。**[新版面板](docs/panel-interactions.md)为编辑区留出更多空间，在按钮内显示生成和采用进度。请在 Codex 桌面端的本地聊天中使用。ChatGPT 的 Chat 模式暂不在支持范围内。已验证内容见[兼容性说明](docs/compatibility.md#validation-results)。本项目独立维护。
+**[下载 v1.1.1](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.1.1)** · [面板操作](docs/panel-interactions.md) · [兼容性说明](docs/compatibility.md#validation-results)
+
+插件原名 **Codex Prompt Enhancer**，仓库名和插件标识保持不变。由 THU-ECCG-lab 独立开发，与 OpenAI 没有隶属或背书关系。
 
 <img src="docs/images/panel-zh.png" width="420" alt="中文提问增强面板，使用合成示例展示原文与手动采用操作">
 
@@ -18,7 +20,7 @@ Codex Prompt Enhancer 为支持相关能力的 Codex 桌面客户端提供持续
 
 首次安装按[安装指南](docs/installation.md#简体中文)下载命名的预构建 ZIP、校验 SHA-256、运行只读预检，再执行安装；预构建包不需要 `npm install`。已有安装按[升级指南](docs/upgrading.md#简体中文)处理固定标签、ZIP 路径和来源冲突，一般不用先卸载插件。更新或重开前保存重要草稿。
 
-安装后正常重开桌面，在聊天中说：**“打开提问增强面板”**。插件内部标识为 `research-prompt-preview`，公开 marketplace 为 `codex-prompt-enhancer`。
+安装后重开 ChatGPT 桌面端，切换至 **Codex**，在**本地会话**中输入 **「打开提问增强面板」**。插件内部标识为 `research-prompt-preview`，公开 marketplace 为 `codex-prompt-enhancer`。
 
 ## 生成慢或出现错误
 
@@ -28,7 +30,7 @@ Codex Prompt Enhancer 为支持相关能力的 Codex 桌面客户端提供持续
 
 ## 使用
 
-1. 主聊天继续工作，打开一次增强面板。
+1. 在 Codex 本地会话中输入 **「打开提问增强面板」**，同一会话中只需打开一次。
 2. 在“原文”中写下一条问题，按需补充本聊天固定约束或背景。
 3. 点击“生成增强稿”，审阅并编辑；也可展开对照、恢复原文或撤销。
 4. 背景变化后，重新生成，或明确核对并保留现稿。

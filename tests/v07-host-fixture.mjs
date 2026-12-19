@@ -59,7 +59,7 @@ const context=enhancer.openContext({scopeKey:'chat:'+threadId,contextPacket:{
 // Keep the original handle after a restart/remount, exactly like an older message.
 const initial={...context,initialPrompt:'请讨论读书笔记的分类，不修改文件。',uiVersion:version,ready:true,backend:'codex'};
 const snapshot=()=>({generations,refreshes,reads,restarts,messageVersion,lastConfiguration,lastPayload});
-const host=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Synthetic Codex Prompt Enhancer host</title>
+const host=`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>Synthetic ChatGPT Desktop Prompt Enhancer host</title>
 <style>
 body{font:14px/1.5 sans-serif;margin:16px;color:#253047;background:#f4f6fa}h1{font-size:16px}
 button{margin:0 8px 8px 0;padding:7px 10px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
