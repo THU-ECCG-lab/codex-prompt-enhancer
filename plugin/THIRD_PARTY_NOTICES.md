@@ -63,6 +63,7 @@ This report is generated locally without network access by node scripts/third-pa
 | jose | 6.2.19 | MIT | [LICENSE.md](./third-party-licenses/jose%406.2.19/LICENSE.md) |
 | json-schema-traverse | 1.0.0 | MIT | [LICENSE](./third-party-licenses/json-schema-traverse%401.0.0/LICENSE) |
 | json-schema-typed | 8.0.2 | BSD-2-Clause | [LICENSE.md](./third-party-licenses/json-schema-typed%408.0.2/LICENSE.md) |
+| kubai-icons | 0.33.1 | MIT | [LICENSE](./third-party-licenses/kubai-icons%400.33.1/LICENSE) |
 | math-intrinsics | 1.1.0 | MIT | [LICENSE](./third-party-licenses/math-intrinsics%401.1.0/LICENSE) |
 | media-typer | 1.1.1 | MIT | [LICENSE](./third-party-licenses/media-typer%401.1.1/LICENSE) |
 | merge-descriptors | 2.0.0 | MIT | [license](./third-party-licenses/merge-descriptors%402.0.0/license) |
@@ -106,6 +107,6 @@ This report is generated locally without network access by node scripts/third-pa
 | zod | 4.6.7 | MIT | [LICENSE](./third-party-licenses/zod%404.6.7/LICENSE) |
 | zod-to-json-schema | 3.25.2 | ISC | [LICENSE](./third-party-licenses/zod-to-json-schema%403.25.2/LICENSE) |
 
-Inventory: 97 installed production package entries; 94 unique legal files.
+Inventory: 98 installed production package entries; 95 unique legal files.
 
 See [the machine-readable manifest](./third-party-licenses/manifest.json) for checksums and source filenames.

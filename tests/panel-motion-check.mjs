@@ -78,7 +78,9 @@ try{
  await frame.locator('#stageDraft').click();
  await frame.waitForFunction(()=>document.querySelector('#stageDraft').getAttribute('aria-busy')==='true');
  assert.ok(!/已加入/.test(await frame.locator('#stageDraft').textContent()));
- await frame.waitForFunction(()=>document.querySelector('#stageDraft').textContent==='已加入草稿');
+ await frame.waitForFunction(()=>document.querySelector('#stageDraft').dataset.progress==='complete');
+ assert.equal(await frame.locator('#stageDraft').textContent(),'已加入 · 未发送');
+ assert.equal(await frame.locator('#stageDraft [data-icon="adopt"]').count(),1);
  await idle();
  assert.equal(JSON.parse(await page.locator('#result').textContent()).send,false);
  await frame.locator('#refreshContext').click();

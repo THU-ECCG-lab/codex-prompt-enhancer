@@ -1,6 +1,6 @@
 {
   "name": "codex-prompt-enhancer",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "An independent prompt enhancement panel for the ChatGPT desktop app. Supports local Codex sessions only.",
   "license": "MIT",
@@ -22,7 +22,7 @@
     "start": "node dist/server.mjs",
     "preview": "node dist/server.mjs --http",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/v07-browser-check.mjs artifacts/browser",
+    "test:browser": "node tests/v07-browser-check.mjs artifacts/browser && node tests/panel-interactions.cjs artifacts/browser/interactions",
     "test:package": "node tests/installed-smoke.mjs plugin artifacts/package-smoke.json",
     "check:package": "node scripts/check-package.mjs",
     "install:plugin": "node scripts/install.mjs",
@@ -33,6 +33,7 @@
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^1.7.5",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "kubai-icons": "0.33.1",
     "zod": "4.6.7"
   },
   "devDependencies": {

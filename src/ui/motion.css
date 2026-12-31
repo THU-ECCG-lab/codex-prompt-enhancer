@@ -1,0 +1,61 @@
+/* Selected local UI. The original editor tab rules and copy feedback remain intact. */
+.pe-glyph{display:inline-flex;flex:0 0 auto;vertical-align:-3px;margin-inline-end:5px;pointer-events:none}
+.pe-glyph svg{display:block;flex:none}
+.pe-glyph[data-icon=undo],.pe-glyph[data-icon=compare],.pe-glyph[data-icon=history],.pe-glyph[data-icon=command]{opacity:.87}
+button:disabled .pe-glyph{opacity:.48}
+#stageDraft[data-progress=complete] .pe-glyph{opacity:1}
+.workspace[data-draft-state=adopted] #stageDraft.has-pe-adopt::before,#compareToggle.has-pe-compare::before{display:none}
+#stageDraft.has-pe-adopt[data-progress=complete]{padding-inline:4px}
+#stageDraft.has-pe-adopt[data-progress=complete],#enhance.has-pe-generate{font-size:13px}
+.supplementary summary:has(>.pe-glyph),.usage-details>summary.has-pe-usage,.settings-details>summary.has-pe-settings{gap:6px}
+summary>.pe-glyph,#peTools .pe-glyph,#modelFind .pe-glyph{margin:0}
+summary:has(.pe-glyph)::before{order:10;margin-left:3px}
+#usageSummary.has-pe-usage::before{margin-left:auto}
+#reviewDetails:has(.has-pe-diff) .text-diff ins::before{content:'+';font-weight:600;padding-inline:2px}
+#reviewDetails:has(.has-pe-diff) .text-diff del::before{content:'−';font-weight:600;padding-inline:2px}
+#contextReview{margin-right:auto;min-width:0;color:var(--warn);background:var(--warn-bg);white-space:normal;text-align:left;line-height:1.5;padding:5px 8px;min-height:32px}
+#contextReview .pe-glyph{vertical-align:-4px}
+#reconnect.has-pe-retry{background:var(--warn-bg);color:var(--warn)}
+#retainTerm{padding:3px 8px;min-height:24px;line-height:1.4;background:var(--leaf-tint);color:var(--leaf)}
+#peTools{display:inline-flex;align-items:center;gap:2px}
+#peTools:empty{display:none}
+#peTools .pe-more span{display:inline-block;margin-inline-start:4px}
+@media(max-width:429px){#peTools .pe-more span{display:none}}
+@media(max-width:500px){:lang(en) #peTools .pe-more span{display:none}}
+#contextDetails>summary.has-pe-context:not(:has(.pe-glyph)){padding-inline-start:22px}
+#contextDetails>summary.has-pe-context:not(:has(.pe-glyph))::before{order:10}
+#peTools .pe-more,#modelFind{display:inline-flex;justify-content:center;align-items:center;position:relative;min-height:32px;min-width:32px;padding:6px}
+#peTools button[aria-expanded=true],#modelFind[aria-expanded=true]{background:var(--leaf-tint)}
+#peTools .pe-more:focus-visible::after,#peTools .pe-more:hover::after{content:attr(aria-label);position:absolute;z-index:2;bottom:100%;white-space:nowrap;color:var(--surface);background:var(--ink);border-radius:6px;padding:4px 8px;font-size:12px;pointer-events:none}
+.pe-tray,#modelFilter{padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:13px;line-height:1.6;min-width:0}
+.pe-tray{margin:0 0 10px}.pe-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+#peClose{min-height:28px;padding:3px 6px}
+.pe-entry{width:100%;padding:8px 10px;font-size:13px;line-height:1.55;color:var(--ink);border:0;border-radius:6px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--input)}
+.pe-entry+.pe-entry{margin-top:4px}.pe-entry:hover,.pe-entry[aria-pressed=true],.pe-entry:focus-visible{background:var(--leaf-tint);color:var(--leaf)}
+.pe-tray button:not(#peClose),#modelFilter button{white-space:normal;min-height:32px}
+.pe-snippet p{max-height:125px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:6px;background:var(--input);margin:4px 0 10px;padding:8px 10px}
+#historyRestore{color:var(--leaf);font-weight:600}
+.pe-jumps{display:flex;align-items:center;flex-wrap:wrap;gap:5px}.pe-jumps button{padding:5px 9px;background:var(--input)}
+.model-field:has(#modelFind){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:6px}
+.model-field label{grid-column:1/-1}
+#modelFind{grid-row:2;grid-column:2;border:1px solid var(--line);min-width:38px;min-height:38px}
+.model-field select{min-width:0}
+#modelFilter{grid-column:1/-1;grid-row:3}
+#modelQuery{box-sizing:border-box;width:100%;padding:6px 8px;min-height:36px;border:1px solid var(--line);background:var(--surface);border-radius:6px;color:var(--ink);font:inherit}
+#modelMatches{max-height:158px;overflow:auto;margin-top:5px;padding:3px}
+@media(max-width:540px){
+ .supplementary:has(summary>.pe-glyph){grid-template-columns:minmax(0,1fr)}
+ .revision-actions:has(#peTools) .text-button{padding-inline:5px}
+}
+@media(max-width:390px){
+ .editor-toolbar:has(.has-pe-compare){gap:4px}
+ #compareToggle.has-pe-compare{padding-inline:3px}
+ .primary,.secondary{padding-inline:6px}
+ .revision-actions:has(#peTools){gap:0}
+ #peTools .pe-more{min-width:28px;padding:5px}
+}
+@media(max-width:360px){
+ #enhance.has-pe-generate,#stageDraft.has-pe-adopt[data-progress=complete]{font-size:12px}
+ .revision-row .revision-actions .text-button{padding-inline:4px}
+ :lang(en) #compareToggle.has-pe-compare{white-space:normal}
+}

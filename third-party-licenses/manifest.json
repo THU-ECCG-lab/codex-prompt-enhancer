@@ -773,6 +773,20 @@
       ]
     },
     {
+      "name": "kubai-icons",
+      "version": "0.33.1",
+      "lockPath": "node_modules/kubai-icons",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "kubai-icons@0.33.1/LICENSE",
+          "source": "LICENSE",
+          "bytes": 1098,
+          "sha256": "4aeaf0b30c6141ae681812b6816c57a450a42d67706e3f55d6723740d0151757"
+        }
+      ]
+    },
+    {
       "name": "math-intrinsics",
       "version": "1.1.0",
       "lockPath": "node_modules/math-intrinsics",

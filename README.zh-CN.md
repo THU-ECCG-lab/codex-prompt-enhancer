@@ -6,11 +6,17 @@
 
 主聊天继续对话，右侧面板用来整理下一条提问。面板会根据当前绑定会话的近期内容生成增强稿。你可以对照修改、恢复原文或撤销操作。点击「采用为草稿」后，**仍由你手动发送**。插件只改写提问，不执行原问题。
 
-**[下载 v1.1.1](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.1.1)** · [面板操作](docs/panel-interactions.md) · [兼容性说明](docs/compatibility.md#validation-results)
+**[下载 v1.2.0](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.2.0)** · [面板操作](docs/panel-interactions.md) · [兼容性说明](docs/compatibility.md#validation-results)
 
 插件原名 **Codex Prompt Enhancer**，仓库名和插件标识保持不变。由 THU-ECCG-lab 独立开发，与 OpenAI 没有隶属或背书关系。
 
-<img src="docs/images/panel-zh.png" width="420" alt="中文提问增强面板，使用合成示例展示原文与手动采用操作">
+## v1.2.0 新功能
+
+- 在原文或增强稿中选中术语，点 **「保留原词」**，即可把用词要求加入本聊天的固定约束。采用前仍请核对改写结果。
+- 点 **「历史」** 预览最近两份不同的文字版本。恢复时保留当前聊天背景和固定约束，恢复后可以核对或撤销。
+- 点 **「快捷」** 直接定位到对应区域。可用模型有多个时，点模型选择框旁的放大镜即可搜索。
+
+<img src="docs/images/panel-zh.png" width="420" alt="中文提问增强面板中选中术语后出现的保留原词按钮">
 
 *截图使用真实面板界面与合成内容，仅展示交互，不代表模型质量测评。*
 

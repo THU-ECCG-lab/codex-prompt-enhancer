@@ -173,6 +173,21 @@ export function undo(s) {
   if (s.candidate && s.candidateContextKey !== contextKey(s)) s.candidateStale = true;
   invalidate(s); return true;
 }
+// Bring back text only. Runtime capabilities, settings and usage remain with the active chat.
+export function restoreTextPreview(s, previous) {
+  if (s.pending || !s.history.includes(previous) || typeof previous.input !== 'string' ||
+      typeof previous.candidate !== 'string' || (!previous.input && !previous.candidate)) return false;
+  if (JSON.stringify(snapshot(s)).length > HISTORY_CHAR_BUDGET) return false;
+  checkpoint(s);
+  s.input = previous.input; s.original = previous.original === previous.input ? previous.original : null;
+  resetCandidate(s); s.candidate = previous.candidate;
+  if (s.candidate) {
+    s.candidateOriginal = previous.candidateOriginal ?? previous.input;
+    s.candidateStale = true;
+  }
+  invalidate(s);
+  return true;
+}
 export function clearDraft(s) {
   checkpoint(s); s.input = ''; s.original = null; resetCandidate(s); invalidate(s);
 }

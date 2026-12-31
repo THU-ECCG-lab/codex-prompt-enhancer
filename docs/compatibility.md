@@ -4,7 +4,7 @@
 
 ## Supported environment
 
-v1.1.1 is the current release. **Only local Codex sessions in the ChatGPT desktop app are supported.** Windows is the initial target platform. Automated validation is complete for the checks described below; real-desktop installation, upgrades and draft restoration have not been comprehensively verified across supported environments.
+v1.2.0 is the current release. **Only local Codex sessions in the ChatGPT desktop app are supported.** Windows is the initial target platform. Automated validation is complete for the checks described below; real-desktop installation, upgrades and draft restoration have not been comprehensively verified across supported environments.
 
 Required components:
 
@@ -31,7 +31,8 @@ Completed automated checks cover:
 - The offline test suite, including launch resolution, consecutive Windows context reads, diagnostics, cancellation, request identity and draft state.
 - Build output, package inventory and SHA-256 integrity.
 - Packaged MCP server smoke checks using synthetic inputs.
-- A synthetic-host browser suite covering context refresh, exact original restoration, undo, language/theme settings, model evidence and unsent draft adoption.
+- Synthetic-host browser checks for context refresh, original restoration, undo, language and theme settings, model evidence and unsent draft adoption.
+- Interaction checks for selected terms, history isolation across chats, keyboard model search, context review and feedback after the host acknowledges a draft.
 
 These checks do not use real model inference or real chat content. They are not a comprehensive real-desktop installation or upgrade test. Check the exact release commit in [GitHub Actions](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/actions) for CI status.
 
@@ -118,7 +119,7 @@ Internal source layout and fixtures are not a stable programming API. Host inter
 
 ## 中文要点
 
-- 当前正式版为 **v1.1.1**，首先面向 Windows。**目前仅支持 ChatGPT 桌面端的 Codex 本地模式。** Chat、Work 和 Codex 云端会话暂不支持。自动化、包完整性与模拟宿主检查已完成；真实桌面安装、升级和草稿恢复尚未全面验证。
+- 当前正式版为 **v1.2.0**，首先面向 Windows。**目前仅支持 ChatGPT 桌面端的 Codex 本地模式。** Chat、Work 和 Codex 云端会话暂不支持。自动化、包完整性与模拟宿主检查已完成；真实桌面安装、升级和草稿恢复尚未全面验证。
 - 需要 Node.js 22+、兼容的本机 Codex CLI 和宿主接口。安装可先完成，增强前需要可用认证与模型权限；预检通过不代表网络或模型调用成功。
 - 在解压包根目录运行 `node scripts/install.mjs --check`，已有安装按[升级指南](upgrading.md#简体中文)处理。不同来源可能改变存储范围，先备份，不同时启用重复副本。
 - 保留主聊天与持续侧栏方式，自动更新已绑定聊天的近期背景；只增强、不执行原问题，保留原文和撤销，采用后仍由用户手动发送。

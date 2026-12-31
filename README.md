@@ -6,11 +6,17 @@
 
 Keep your conversation going while you draft the next question in a side panel. The panel uses recent context from the linked chat to rewrite your prompt. Review the changes, edit the draft, restore the original or undo an edit. **You decide when to send.** The plugin never carries out the task in your prompt.
 
-**[Download v1.1.1](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.1.1)** · [Panel controls](docs/panel-interactions.md) · [Compatibility](docs/compatibility.md#validation-results)
+**[Download v1.2.0](https://github.com/THU-ECCG-lab/codex-prompt-enhancer/releases/tag/v1.2.0)** · [Panel controls](docs/panel-interactions.md) · [Compatibility](docs/compatibility.md#validation-results)
 
 Previously named **Codex Prompt Enhancer**. The repository and plugin ID are unchanged. This independent project is maintained by THU-ECCG-lab and has no affiliation with or endorsement from OpenAI.
 
-<img src="docs/images/panel-en.png" width="420" alt="English prompt enhancer panel showing a synthetic example and manual draft controls">
+## New in v1.2.0
+
+- Select a phrase in either editor and click **Keep term** to add it to the current chat’s standing instructions. Check the result before adopting it.
+- Open **History** to preview up to two recent text revisions. You can restore the text without replacing the current context or instructions, then review or undo the change.
+- Use **Shortcuts** to jump to a section. When multiple models are available, the magnifier beside the model selector opens a searchable list.
+
+<img src="docs/images/panel-en.png" width="420" alt="English prompt enhancer with the Shortcuts menu open beside a sample project question">
 
 *Screenshots use synthetic content in the real panel UI; they are interface examples, not model-quality benchmarks.*
 

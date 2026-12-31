@@ -58,7 +58,9 @@ try{
  await page.emulateMedia({reducedMotion:'reduce'});
  assert.equal(await frame.locator('#stageDraft').evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
  await page.emulateMedia({reducedMotion:'no-preference'});
- await frame.waitForFunction(()=>document.querySelector('#stageDraft').textContent==='已加入草稿');
+ await frame.waitForFunction(()=>document.querySelector('#stageDraft').dataset.progress==='complete');
+ assert.equal(await frame.locator('#stageDraft').textContent(),'已加入 · 未发送');
+ assert.equal(await frame.locator('#stageDraft [data-icon="adopt"]').count(),1);
  await idle();await page.screenshot({path:join(out,'adopted.png')});
  assert.equal(await frame.locator('#stageDraft').getAttribute('data-progress'),'complete');
  await page.waitForTimeout(900);

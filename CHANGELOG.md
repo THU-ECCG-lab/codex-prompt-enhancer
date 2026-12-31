@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0 — 2026-12-31
+
+- Add **Keep term**, a two-entry History preview with reversible text restoration, and shortcuts for panel sections.
+- Add model search, arrow-key navigation and Escape to dismiss. Selecting a model leaves previous usage evidence intact.
+- Keep the editor tab animation and in-button progress bars. Add context review prompts, clearer cancellation and draft feedback, and one-shot copy feedback that follows the system motion preference.
+- Bundle 15 selected Kubai icons. Keep existing plugin IDs, storage keys, local Codex context refresh and manual sending.
+
+### 中文
+
+- 新增「保留原词」、历史稿预览与可撤销的文字恢复，以及面板快捷入口。
+- 支持搜索模型，用方向键选择、Esc 收起。选择模型不会改写上次调用记录。
+- 保留原文与增强稿滑动和按钮内进度条，补充背景变化、取消等待、采用未发送及复制成功反馈，支持系统减少动态效果。
+- 内置 15 枚 Kubai 图标。插件标识、存储键、Codex 本地会话自动刷新与手动发送流程保持不变。
+
 ## 1.1.1 — 2026-12-19
 
 - Rename the plugin to **ChatGPT Desktop Prompt Enhancer**. The repository, marketplace and plugin identifiers are unchanged.

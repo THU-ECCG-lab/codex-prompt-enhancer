@@ -2,9 +2,9 @@
 
 [English README](../README.md) · [中文说明](../README.zh-CN.md) · [Compatibility](compatibility.md)
 
-This is a reusable verification procedure, not a completed test report. v1.1.1 is released; comprehensive real-desktop installation, upgrade and draft-restoration verification remains incomplete. Record PASS / FAIL / NOT TESTED for the specific host and package tested. Real generation steps can use model tokens.
+This is a reusable verification procedure, not a completed test report. v1.2.0 is released; comprehensive real-desktop installation, upgrade and draft-restoration verification remains incomplete. Record PASS / FAIL / NOT TESTED for the specific host and package tested. Real generation steps can use model tokens.
 
-本文为通用验证清单，不代表各项已经通过。v1.1.1 已正式发布；真实桌面安装、升级和草稿恢复尚未全面验证。请按实际环境记录“通过／失败／未测”，真实生成步骤可能消耗模型 token。
+本文为通用验证清单，不代表各项已经通过。v1.2.0 已正式发布；真实桌面安装、升级和草稿恢复尚未全面验证。请按实际环境记录“通过／失败／未测”，真实生成步骤可能消耗模型 token。
 
 Use synthetic content in a disposable test project. Preserve existing work and use a separate test environment when practical. A new chat, CLI profile or terminal-only CODEX_HOME does not by itself isolate desktop storage. Do not clear production data to complete a test. If a check cannot be exercised safely, mark it NOT TESTED.
 
@@ -138,7 +138,13 @@ Use one of the real generation calls above; extra model calls are not required j
 
 **Pass:** reported evidence is labelled honestly; no requested model is presented as confirmed without supporting data, and unreported usage is not invented. Actual model availability may limit which model choices can be tested; record those limits.
 
-## 10. Record the outcome / 记录结论
+## 10. Panel tools / 面板工具
+
+- [ ] Select a phrase, use **Keep term** twice, and verify the original and the single instruction. No rewrite should start. 选中术语，两次点击「保留原词」，确认原文不变、约束仅追加一次且没有触发增强。
+- [ ] Preview and restore an older text pair. Check the current instructions, review requirement and Undo. Open a second disposable chat and check history isolation. 确认恢复旧稿后保留当前约束、旧稿要核对、操作可撤销。另开测试聊天，确认历史隔离。
+- [ ] Check Shortcuts, keyboard model search and confirmation after draft delivery in both languages. 核对中英文快捷入口、键盘选择模型和采用后未发送提示。
+
+## 11. Record the outcome / 记录结论
 
 Use one row per check, with **PASS / FAIL / NOT TESTED**. A blocked prerequisite cannot count as a pass.
 

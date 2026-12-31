@@ -2,6 +2,16 @@ import {normalizeLanguage} from './preferences.mjs';
 
 // Interface copy only. User text and model-generated content never enter this dictionary.
 const copy = new Map(Object.entries({
+  '已停止本次等待，原文已保留。':'Stopped waiting. Original kept.',
+  '本次结果已作废，停止请求未确认。':'Result discarded. Stop not confirmed.',
+  '已取消准备，未发起新的增强请求。':'Preparation cancelled. No new request.',
+  '正在停止本次请求…':'Stopping this request…',
+  '草稿写入未确认。':'Draft delivery not confirmed.',
+  '原词已加入固定约束，未调用增强。':'Term added to instructions. No generation requested.',
+  '固定约束中已有此词。':'Already in the instructions.',
+  '超过 1500 字符，未更改固定约束。':'The 1,500 character limit would be exceeded. Instructions unchanged.',
+  '无法确保可撤销，已保留当前稿。':'Unable to ensure undo. Current draft kept.',
+  '已恢复历史文字，请核对后再采用。可撤销。':'Text restored. Review before using. Undo is available.',
   '提问增强':'Prompt enhancer','界面语言':'Interface language','增强稿跟随原文语言；切换界面不调用模型。':'Rewrites follow the original language. Switching the interface does not call a model.',
   '原文':'Original','增强稿':'Rewrite','候选稿':'Rewrite','原始提问':'Your original question','你的原话':'Your original question','增强候选稿':'Proposed rewrite','保留原话':'Original preserved','可编辑':'Editable',
   '重新连接':'Reconnect','持续打开':'Keep open','展开面板':'Expand panel','收起面板':'Collapse panel','展开对照':'Compare','收起对照':'Close comparison','更新背景':'Refresh context',
@@ -169,12 +179,21 @@ export function translateUI(text, language='zh-CN', {diagnostic=false}={}) {
 
 // Only these fixed UI nodes retain a raw UI template for a later language switch.
 const dynamicIds=new Set('settingsStorageWarning settingsSummary modelSelectionNote collapsePanel compareToggle panelActivity notice reloadWarning storageWarning reviewSummary usageSummary contextCount contextUpdated originalCount candidateCount fixedCount inputWarning intentSummary contextBudget originalStatus candidateStatus enhance stageDraft storageStatus syncStatus reviewAlert draftTarget diagnosticsText displayNote connectionText modelCatalogNote modelText'.split(' '));
+function writeLabel(element, value) {
+  if (element.textContent === value) return;
+  const icon=element.firstElementChild;
+  if (icon?.classList.contains('pe-glyph')) {
+    const text=element.lastChild;
+    if (text?.nodeType===3) text.data=value;
+    else element.append(document.createTextNode(value));
+  } else element.textContent=value;
+}
 export function createUiTranslator(initialLanguage='zh-CN') {
   let language=normalizeLanguage(initialLanguage);
   const records=new Map();
   const write=(element,text,{diagnostic=false}={})=>{
     if (!element) return;
-    element.textContent=translateUI(text,language,{diagnostic});
+    writeLabel(element,translateUI(text,language,{diagnostic}));
     if (dynamicIds.has(element.id)) records.set(element,{text,diagnostic});
   };
   return {
@@ -184,7 +203,7 @@ export function createUiTranslator(initialLanguage='zh-CN') {
     setLanguage(value) {
       const next=normalizeLanguage(value); if(next===language)return false;
       language=next;
-      for(const [element,{text,diagnostic}] of records)element.textContent=translateUI(text,language,{diagnostic});
+      for(const [element,{text,diagnostic}] of records)writeLabel(element,translateUI(text,language,{diagnostic}));
       return true;
     },
     dispose(){records.clear();},
@@ -196,7 +215,7 @@ const staticText=[
   ['#originalTab','原文'],['#candidateTab','增强稿'],['#originalHeading','原始提问'],['#candidateHeading','增强候选稿'],
   ['#originalPanel .editable-label','保留原话'],['#candidatePanel .editable-label','可编辑'],
   ['#reconnect','重新连接'],['#openWorkspace','持续打开'],['#refreshContext','更新背景'],['#restoreOriginal','恢复原文'],['#undo','撤销'],['#clearDraft','新问题'],['#cancel','取消'],
-  ['#acknowledgeCandidate','已核对，保留此稿'],['#copyOriginal','复制完整原文'],['#copyCandidate','复制完整候选'],['#recoverStored','复制取回原记录'],['#regenerate','重新生成另一版'],['#copyDiagnostic','复制脱敏诊断'],
+  ['#acknowledgeCandidate','已核对，保留此稿'],['#copyOriginal .copy-label','复制完整原文'],['#copyCandidate .copy-label','复制完整候选'],['#recoverStored .copy-label','复制取回原记录'],['#regenerate','重新生成另一版'],['#copyDiagnostic .copy-label','复制脱敏诊断'],
   ['#autoEnhance + span','停顿后自动增强'],['#includeProject + span','使用项目规则与当前阶段'],['#autoSync + span','自动更新本聊天背景（每 10 秒）'],
   ['label[for="fixedConstraints"]','本聊天一直保留的目标和边界'],['label[for="conversationContext"]','你的补充背景'],
   ['#contextDetails .scope:first-of-type .micro','项目'],['#contextDetails .scope:nth-of-type(2) .micro','范围'],['#contextDetails .field-label:not([for])','已取得的聊天背景'],
@@ -224,7 +243,7 @@ export function applyStaticTranslations(root,language='zh-CN') {
   const selected=normalizeLanguage(language);
   if(root.documentElement)root.documentElement.lang=selected;
   if('title' in root)root.title=translateUI('提问增强',selected);
-  for(const [selector,text] of staticText)for(const element of root.querySelectorAll(selector))element.textContent=translateUI(text,selected);
+  for(const [selector,text] of staticText)for(const element of root.querySelectorAll(selector))writeLabel(element,translateUI(text,selected));
   for(const [selector,text] of prefixes)for(const element of root.querySelectorAll(selector)){
     const node=[...element.childNodes].find(node=>node.nodeType===3 && node.textContent.trim());
     if(node)node.textContent=translateUI(text,selected)+' ';

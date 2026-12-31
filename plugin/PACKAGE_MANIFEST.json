@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "research-prompt-preview",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "files": [
     {
       "path": "LICENSE",
@@ -10,18 +10,18 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "bytes": 10580,
-      "sha256": "f899d6178439f74a6a29b62804b2912693a0c363db133633d96e5f2d7803efd0"
+      "bytes": 10676,
+      "sha256": "49f0b16cf22a7eed6b1e54f7efabd7c1d676066e5a1c2eafeba15e5e8c3527b8"
     },
     {
       "path": "dist/panel.html",
-      "bytes": 1145061,
-      "sha256": "0c38d2e64dada8d575964c648cce11115194bec7ea7681a837ee927548f42f72"
+      "bytes": 761814,
+      "sha256": "f7df604df092873201adce57a9e4e8addec6de7b37ddc08089defcefff904bfa"
     },
     {
       "path": "dist/server.mjs",
       "bytes": 1553739,
-      "sha256": "6b2b3258ebcace59a3b0965194b4e157c81f61f6a451e4f0ff022007291d0b3e"
+      "sha256": "44a34abb1d1e9db7ca2f9a926178c36ae84188e9cc7667c095053a176cc637a2"
     },
     {
       "path": "mcp.json",
@@ -31,7 +31,7 @@
     {
       "path": "plugin.json",
       "bytes": 1523,
-      "sha256": "55204b0e4addb4958c943e471e37ef35c7cc2e20fee009a9ff65dbc8b69035ac"
+      "sha256": "5da2f59d4d05ee217d6e1f54575df2f3603a4519d40867c56c1d58fa877a962e"
     },
     {
       "path": "skills/research-prompt-preview/SKILL.md",
@@ -314,9 +314,14 @@
       "sha256": "bbe87b573c12bda5baf18742117330efa177e0886b3b0a278dacf8f236e1e129"
     },
     {
+      "path": "third-party-licenses/kubai-icons@0.33.1/LICENSE",
+      "bytes": 1098,
+      "sha256": "4aeaf0b30c6141ae681812b6816c57a450a42d67706e3f55d6723740d0151757"
+    },
+    {
       "path": "third-party-licenses/manifest.json",
-      "bytes": 37271,
-      "sha256": "3ac912f0b3aea482cd6589d5dbf196b30a8665ccda95ce10dc9f2a42765d2e51"
+      "bytes": 37654,
+      "sha256": "2ae90c9c9ecd0142357de7813109af4a24f0aa52a15776cc29ec78421709c72d"
     },
     {
       "path": "third-party-licenses/math-intrinsics@1.1.0/LICENSE",

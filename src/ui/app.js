@@ -1,4 +1,6 @@
 import { VERSION } from '../version.mjs';
+import {createMotionPanel} from './motion.mjs';
+import {restoreTextPreview} from './state.mjs';
 import { createBridge } from './bridge.js';
 import {createUiTranslator,applyStaticTranslations} from './i18n.mjs';
 import { createDraftPersistence, retainScope, countCharacters, createLifecycle } from './retention.mjs';
@@ -48,7 +50,7 @@ let sourceDefaults = [];
 let activeEditor = 'original';
 let comparing = false;
 let collapsed = false;
-let adoptedLabel = '';
+let adoptedLabel = '', deliveryKind = '', motionKit = null;
 let completedEnhancementRevision = -1, completedEnhancementScope = '';
 let displayMode = 'inline';
 let syncInfo = null;
@@ -165,6 +167,7 @@ function renderView() {
     elements[`${name}Panel`].setAttribute('aria-labelledby', `${name}${comparing ? 'Heading' : 'Tab'}`);
   }
   setUiText(elements.panelActivity, requestBusy && activeCall?.targetState === state ? '正在增强，可稍后展开查看' : adoptedLabel || (state.candidateStale ? '输入或配置已更新，候选稿待核对' : state.candidate ? '候选稿已就绪 · 尚未发送' : '只预览，不自动发送'));
+  motionKit?.draw();
 }
 function selectEditor(name, focus = false) {
   activeEditor = name;
@@ -373,6 +376,7 @@ async function refreshContext({ quiet = true, forceRead = false } = {}) {
         return false;
       }
       if (target.contextRevision !== oldRevision) {
+        motionKit.changedContext();
         automatic.cancel();
         if (activeCall) void cancelActive({quiet:true});
         adoptedLabel = '';
@@ -412,7 +416,7 @@ async function enhance({ forceRegenerate = false } = {}) {
     return;
   }
   const token = beginRequest(targetState, crypto.randomUUID());
-  const call = { targetState, token, contextHandle: targetState.contextHandle, modelConfig: {...targetState.modelConfig}, cancelled: false };
+  const call = { targetState, token, contextHandle: targetState.contextHandle, modelConfig: {...targetState.modelConfig}, cancelled: false, accepted:false };
   activeCall = call;
   adoptedLabel = '';
   requestBusy = true; automatic.started(); persist(); render();
@@ -427,6 +431,7 @@ async function enhance({ forceRegenerate = false } = {}) {
     }
     completedEnhancementRevision = interactionRevision;
     completedEnhancementScope = state.scopeKey;
+    call.accepted = true;
     notice(result.inference?.cacheStatus === 'hit' ? '已复用相同问题与背景的候选稿，新增模型调用 0 次。' : '候选稿可编辑。');
     const moveFocus = document.activeElement === elements.originalInput || document.activeElement === elements.enhance;
     selectEditor('candidate', moveFocus);
@@ -438,18 +443,30 @@ async function enhance({ forceRegenerate = false } = {}) {
       cancelRequest(targetState);
       if (!reloadRequired) notice(error?.message || '增强未完成，请稍后重试。', true);
     }
-  } finally { if (activeCall === call) { activeCall = null; requestBusy = false; automatic.busy(false); } persistState(targetState); render(); }
+  } finally {
+    if (activeCall === call) { activeCall = null; requestBusy = false; automatic.busy(false); }
+    persistState(targetState); render();
+    if (call.accepted && state===targetState && !call.cancelled && !state.candidateStale && !lifecycle.disposed) motionKit.pulse('generate');
+  }
 }
 async function cancelActive({ quiet = false } = {}) {
   const call = activeCall;
   if (!call || call.cancelled) return;
+  const cancelRevision=interactionRevision;
+  const stillCurrent=()=>!lifecycle.disposed&&!reloadRequired&&state===call.targetState&&interactionRevision===cancelRevision&&(!activeCall||activeCall===call);
   call.cancelled = true; cancelRequest(call.targetState); render();
+  if(!quiet && stillCurrent() && motionKit.has('cancel'))notice('正在停止本次请求…');
   try {
     const result = await bridge.cancel({ contextHandle: call.contextHandle, requestId: call.token.id });
-    if (result?.inference) recordInference(call.targetState, {...result.inference,status:'cancelled'}, call.token.original);
-    if (!quiet && state === call.targetState) notice('已取消本次等待；后台已收到停止请求。未返回的用量不按零计算。');
+    if (result?.inference && stillCurrent()) recordInference(call.targetState, {...result.inference,status:'cancelled'}, call.token.original);
+    if (!quiet && stillCurrent()) {
+      // The server confirms cancellation of this subscriber only. Shared jobs can remain active.
+      if(result?.cancelled===true)notice('已停止本次等待，原文已保留。');
+      else notice('本次结果已作废，停止请求未确认。',true);
+    }
   } catch (error) {
-    if (!quiet && state === call.targetState) notice(`候选结果已作废，但停止后台请求未确认：${error.message}`, true);
+    if(error?.code==='PROCESS_EXIT_UNCONFIRMED')requireReload();
+    else if (!quiet && stillCurrent()) notice(`候选结果已作废，但停止后台请求未确认：${error.message}`, true);
   }
   render();
 }
@@ -470,6 +487,7 @@ function receiveContext(data = {}) {
     if (!retainScope(scopes,nextScope,next,{save:persistState,protect:state.scopeKey})) { notice('当前最多保留三个聊天草稿；旧草稿保存失败，暂未切换，以免丢失原文。请先复制未保存的文字。',true); return; }
     void cancelActive({ quiet: true });
     cancelRequest(state); persist();
+    clearCopyFeedback();
     state = next; stableScope = isStable; releaseReview();
     setModelConfig(state, {model:preferences.model,effort:preferences.effort});
     sourceDefaults = [];
@@ -483,25 +501,50 @@ function receiveContext(data = {}) {
   }
   stableScope = isStable;
   if (activeCall && activeCall.contextHandle !== data.contextHandle) void cancelActive({ quiet: true });
+  const priorContextRevision=state.contextRevision;
   bindContext(state, { contextHandle: data.contextHandle, contextPacket: data.contextPacket || {} });
+  if(state.contextRevision!==priorContextRevision)motionKit.changedContext();
   syncInfo = data.sync || null;
   if (acceptInitialPrompt(state, data.initialPrompt)) { activeEditor = 'original'; adoptedLabel = ''; }
   sourceDefaults = Array.isArray(data.contextPacket?.sources) ? data.contextPacket.sources : Array.isArray(data.contextSources) ? data.contextSources : [];
   render(); persist();
 }
 
-async function copyText(text, label) {
-  try { await navigator.clipboard.writeText(text); notice(label + '已复制，未发送。'); }
-  catch { notice('无法访问剪贴板；请在对应文字框中全选复制。完整原文仍保留。',true); }
+let copySerial=0, copyTimer, copiedButton;
+const morpho=$('morpho');
+function clearCopyFeedback() {
+  copySerial++;
+  clearTimeout(copyTimer);
+  copiedButton?.classList.remove('is-copied');
+  morpho.classList.remove('flutter');
+  copiedButton=null;
 }
+async function copyText(button,text,label) {
+  clearCopyFeedback();
+  const serial=copySerial, revision=interactionRevision;
+  // An old clipboard promise must not overwrite a later edit or another chat.
+  const current=()=>serial===copySerial && !lifecycle.disposed && revision===interactionRevision;
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    if(current())notice('无法访问剪贴板；请在对应文字框中全选复制。完整原文仍保留。',true);
+    return;
+  }
+  if(!current())return;
+  notice(label+'已复制，未发送。');
+  copiedButton=button;
+  button.classList.add('is-copied');
+  morpho.classList.add('flutter');
+  copyTimer=setTimeout(clearCopyFeedback,1750);
+}
+
 listen(elements.copyDiagnostic,'click',()=>{
   const record=safeDiagnosticRecord(state.lastInference);
-  if(record)void copyText(JSON.stringify({pluginVersion:VERSION,...record},null,2),'脱敏诊断');
+  if(record)void copyText(elements.copyDiagnostic,JSON.stringify({pluginVersion:VERSION,...record},null,2),'脱敏诊断');
 });
-listen(elements.copyOriginal,'click',()=>void copyText(state.input,'完整原文'));
-listen(elements.copyCandidate,'click',()=>void copyText(state.candidate,'完整候选'));
+listen(elements.copyOriginal,'click',()=>void copyText(elements.copyOriginal,state.input,'完整原文'));
+listen(elements.copyCandidate,'click',()=>void copyText(elements.copyCandidate,state.candidate,'完整候选'));
 listen(elements.recoverStored,'click',()=>{
-  try { const raw=localStorage.getItem(storageKey(state.scopeKey)); if (raw) void copyText(raw,'原始保存记录'); }
+  try { const raw=localStorage.getItem(storageKey(state.scopeKey)); if (raw) void copyText(elements.recoverStored,raw,'原始保存记录'); }
   catch { notice('暂时无法读取本地记录；原记录未删除。',true); }
 });
 listen(elements.fixedConstraints,'input',event=>{
@@ -551,9 +594,25 @@ for (const input of [elements.originalInput, elements.conversationContext, eleme
 listen(elements.autoEnhance, 'change', () => { automatic.enable(elements.autoEnhance.checked); if (elements.autoEnhance.checked) { notice('自动预览已开启：停顿 3 秒后生成，调用间隔至少 8 秒，仍需手动采用。'); scheduleAutomatic(); } else { stopAutomatic(); notice('自动预览已关闭，可以手动生成增强稿。'); } renderView(); });
 listen(elements.enhance, 'click', () => void enhance());
 listen(elements.regenerate, 'click', () => void enhance({ forceRegenerate: true }));
-listen(elements.cancel, 'click', () => { stopAutomatic(); void cancelActive(); });
+listen(elements.cancel, 'click', () => {
+  stopAutomatic();
+  if(preparing&&!activeCall&&motionKit.has('cancel')){
+    notice('已取消准备，未发起新的增强请求。');
+    motionKit.pulse('cancel');
+  }
+  void cancelActive();
+});
 listen(elements.restoreOriginal, 'click', () => { if (composing) return; syncOriginalEditor(); adoptedLabel = ''; stopAutomatic(); void cancelActive({ quiet: true }); const restored = restoreOriginal(state); activeEditor = 'original'; render(); persist(); notice(restored ? '已恢复本次增强前的原文，恢复操作未调用模型。' : '当前原文尚未生成增强稿，没有可恢复的本次原文。'); elements.originalInput.focus(); acknowledgeEdit(); });
-listen(elements.undo, 'click', () => { if (composing) return; adoptedLabel = ''; stopAutomatic(); void cancelActive({ quiet: true }); undo(state); if (!state.candidate) activeEditor = 'original'; render(); persist(); notice('已撤销上一步，用量记录保持不变。'); acknowledgeEdit(); });
+listen(elements.undo, 'click', () => {
+  if(composing||!state.history.length)return;
+  const previous=state.history.at(-1);
+  const fields=[['input',elements.originalInput],['candidate',elements.candidateInput],['fixedConstraints',elements.fixedCount],['manualContext',elements.contextCount]];
+  const affected=fields.filter(([key])=>previous[key]!==state[key]).map(([,node])=>node);
+  adoptedLabel='';stopAutomatic();void cancelActive({quiet:true});
+  if(!undo(state))return;
+  if(!state.candidate)activeEditor='original';
+  render();persist();notice('已撤销上一步，用量记录保持不变。');acknowledgeEdit();motionKit.onUndo(affected);
+});
 listen(elements.clearDraft, 'click', () => { if (composing) return; adoptedLabel = ''; stopAutomatic(); void cancelActive({ quiet: true }); clearDraft(state); activeEditor = 'original'; render(); persist(); notice('可以开始新问题；之前的草稿可通过撤销恢复。'); elements.originalInput.focus(); acknowledgeEdit(); });
 listen(elements.originalTab, 'click', () => selectEditor('original'));
 listen(elements.candidateTab, 'click', () => selectEditor('candidate'));
@@ -563,7 +622,10 @@ listen(elements.editorTabs, 'keydown', event => {
   const name = event.key === 'Home' ? 'original' : event.key === 'End' ? 'candidate' : activeEditor === 'original' ? 'candidate' : 'original';
   selectEditor(name); elements[`${name}Tab`].focus();
 });
-listen(elements.compareToggle, 'click', () => { comparing = !comparing; renderView(); });
+listen(elements.compareToggle, 'click', () => {
+  const other=activeEditor==='original'?elements.candidatePanel:elements.originalPanel;
+  motionKit.compare(comparing,other,visible=>{comparing=visible;renderView()});
+});
 listen(elements.collapsePanel, 'click', () => setCollapsed(!collapsed));
 listen(elements.reviewDetails, 'toggle', () => { if (elements.reviewDetails.open) renderReview(); });
 listen(elements.reviewAlert, 'click', () => { elements.reviewDetails.open = true; elements.reviewDetails.querySelector('summary').focus(); renderReview(); });
@@ -572,20 +634,24 @@ listen(elements.stageDraft, 'click', async () => {
   if (reloadRequired || composing || stageBusy || preparing || requestBusy || adoptedLabel) return;
   stopAutomatic();
   const target = state;
+  let confirmed=false;
   try {
     stageBusy = true; automatic.busy(true); render();
     const version = interactionRevision;
     const result = await adoptReviewedDraft({getState:()=>state,getEditVersion:()=>interactionRevision,refresh:refreshContext,deliver:text=>bridge.stageDraft(text)});
-    if (state === target && interactionRevision === version) {
+    if (state === target && interactionRevision === version && !reloadRequired && !lifecycle.disposed && !state.candidateStale) {
+      if(!['draft','clipboard'].includes(result?.kind))throw new Error('草稿写入未确认。');
+      deliveryKind=result.kind;confirmed=true;
       adoptedLabel = result?.kind === 'clipboard' ? '候选稿已复制 · 尚未发送' : '草稿已准备 · 待你发送';
       notice(result?.kind === 'clipboard' ? '已复制候选稿。粘贴到工作对话后，由你决定何时发送。' : '已加入宿主当前活动聊天的草稿，尚未发送。请核对目标聊天和文字，再手动发送。');
       if (displayMode === 'inline') setCollapsed(true);
     }
   } catch (error) { if (state === target && !reloadRequired) notice(error?.message || '未能采用草稿，请重试。', true); }
-  finally { stageBusy = false; automatic.busy(false); render(); }
+  finally { stageBusy = false; automatic.busy(false); render();if(confirmed)motionKit.pulse('adopt'); }
 });
 function dispose() {
   if (lifecycle.disposed) return;
+  clearCopyFeedback();motionKit.dispose();
   persist(); automatic.cancel(); clearTimeout(persistTimer); lifecycle.dispose(); ui.dispose();
   for (const animation of elements.notice.getAnimations()) if (animation.id === 'edit-feedback') animation.cancel();
   if (activeCall) { cancelRequest(activeCall.targetState); void bridge?.cancel({contextHandle:activeCall.contextHandle,requestId:activeCall.token.id}).catch(()=>{}); }
@@ -651,5 +717,27 @@ const checkBackground = () => {
 listen(document, 'visibilitychange',checkBackground);
 listen(window, 'focus',checkBackground);
 lifecycle.interval(checkBackground,10000);
+motionKit=createMotionPanel({
+  e:elements,life:lifecycle,ui,notice,
+  get:()=>({state,collapsed,blocked:composing||requestBusy||stageBusy||preparing||reloadRequired||lifecycle.disposed,
+    failed:!backendReady&&!connecting,locked:reloadRequired,stopping:activeCall?.targetState===state&&!!activeCall?.cancelled,
+    adopted:adoptedLabel?deliveryKind:'',complete:elements.enhance.dataset.progress==='complete'}),
+  addTerm(text){
+    stopAutomatic();adoptedLabel='';state.editGroup=null;
+    editFixedConstraints(state,text);state.editGroup=null;
+    render();const stored=persist();
+    if(stored)notice('原词已加入固定约束，未调用增强。');
+    motionKit.pulse('pin');
+  },
+  restore(h){
+    if(!restoreTextPreview(state,h)){
+      notice('无法确保可撤销，已保留当前稿。',true);return;
+    }
+    stopAutomatic();adoptedLabel='';activeEditor=state.candidate?'candidate':'original';
+    render();persist();
+    notice('已恢复历史文字，请核对后再采用。可撤销。');
+    acknowledgeEdit();
+  }
+});
 await connect();
 if (bridge && !lifecycle.disposed) void refreshContext();
